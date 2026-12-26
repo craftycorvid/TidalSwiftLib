@@ -40,6 +40,16 @@ struct ArtistPageTests {
 		"""#
 	}
 	
+	/// A playlist as the artist's page lists it
+	nonisolated static func playlist(_ id: Int) -> String {
+		#"""
+		{"type":"PLAYLIST","following":false,"numberOfFollowers":0,"data":{"id":\#(id),"uuid":"playlist-\#(id)","trn":"trn:playlist:playlist-\#(id)","type":"EDITORIAL","title":"Playlist \#(id)",
+		"creator":{"id":0,"name":null,"picture":null,"type":"TIDAL"},"sharingLevel":"PUBLIC","description":"Description","image":"image","squareImage":"square","popularity":null,
+		"url":"http://www.tidal.com/playlist/playlist-\#(id)","created":"2017-07-10T17:48:21.683+0000","lastUpdated":"2026-05-05T13:57:46.206+0000","duration":7320,"numberOfTracks":26,
+		"numberOfVideos":0,"promotedArtists":[{"id":7,"name":"Artist","type":"MAIN"}],"status":"READY","userId":1}}
+		"""#
+	}
+	
 	/// Answers with these items, in pages as large as requested
 	func answer(_ items: [String]) {
 		fake.answer { request in
@@ -96,6 +106,26 @@ struct ArtistPageTests {
 		
 		#expect(artists.map(\.id) == Array(0..<60))
 		#expect(fake.requests.map { Self.query(of: $0)["limit"] } == ["50", "10"])
+	}
+	
+	@Test func listsPlaylists() async throws {
+		answer([Self.playlist(1), Self.playlist(2)])
+		let playlists = try #require(await session.artistPlaylists(artistId: 7))
+		
+		#expect(playlists.map(\.uuid) == ["playlist-1", "playlist-2"])
+		#expect(playlists.first?.title == "Playlist 1")
+		#expect(playlists.first?.type == .editorial)
+		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_PLAYLIST/view-all")
+	}
+	
+	/// Tidal answers every offset with the first playlists
+	@Test func readsPlaylistsOnce() async throws {
+		let items = (0..<50).map(Self.playlist).joined(separator: ",")
+		fake.answer("GET", 200, body: #"{"items":[\#(items)]}"#)
+		let playlists = try #require(await session.artistPlaylists(artistId: 7))
+		
+		#expect(playlists.count == 50)
+		#expect(fake.requests.count == 1)
 	}
 	
 	@Test(arguments: [0, 49, 50, 51, 120])

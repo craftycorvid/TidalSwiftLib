@@ -44,3 +44,4 @@ Findings from probing the artist page of Tidal's own apps (December 2026) with t
 - `artistLiveAlbums(artistId:)`
 - `artistCompilations(artistId:)`
 - `artistFansAlsoLike(artistId:limit:)`
+- `artistPlaylists(artistId:)`

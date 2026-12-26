@@ -11,6 +11,7 @@ enum ArtistPageList: String {
 	/// "Fans Also Like"
 	case fansAlsoLike = "ARTIST_SIMILAR_ARTISTS"
 	case liveAlbums = "ARTIST_LIVE_ALBUMS"
+	case playlists = "ARTIST_PLAYLIST"
 	
 	/// Tidal answers `400` for more
 	static let maximumPageSize = 50
@@ -33,6 +34,13 @@ extension Session {
 	/// - Note: Tidal leaves out the artists' `url` here
 	public func artistFansAlsoLike(artistId: Int, limit: Int = 999) async -> [Artist]? {
 		try? await artistPageItems(.fansAlsoLike, artistId: artistId, limit: limit).compactMap(\.artist)
+	}
+	
+	/// The playlists on the artist's page, mostly Tidal's own, which feature the artist. Tidal gives 50 at most.
+	/// - Note: Tidal leaves out their popularity here, so it's 0
+	public func artistPlaylists(artistId: Int) async -> [Playlist]? {
+		// Tidal ignores the offset for this list, so a second page would be the first one again
+		try? await artistPageItems(.playlists, artistId: artistId, limit: ArtistPageList.maximumPageSize).compactMap(\.playlist)
 	}
 	
 	/// Reads a list page by page. Tidal gives no total, so a page that isn't full is the last one.

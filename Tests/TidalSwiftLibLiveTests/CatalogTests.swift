@@ -114,6 +114,14 @@ extension LiveTests {
 			#expect(!compilations.isEmpty)
 		}
 		
+		@Test func playlists() async throws {
+			let session = try await LiveSession.session()
+			let playlists = try #require(await session.artistPlaylists(artistId: TestItems.artistId))
+			
+			#expect(playlists.contains { $0.uuid == TestItems.playlistId })
+			#expect(Set(playlists.map(\.uuid)).count == playlists.count)
+		}
+		
 		@Test func topTracks() async throws {
 			let session = try await LiveSession.session()
 			let tracks = try #require(await session.artistTopTracks(artistId: TestItems.artistId, limit: 10))
