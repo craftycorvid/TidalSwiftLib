@@ -252,12 +252,20 @@ struct ArtistPageItems: Decodable {
 
 enum ArtistPageItem: Decodable {
 	case album(Album)
+	case artist(Artist)
 	/// Of a type the library doesn't use
 	case other
 	
 	var album: Album? {
 		if case let .album(album) = self {
 			return album
+		}
+		return nil
+	}
+	
+	var artist: Artist? {
+		if case let .artist(artist) = self {
+			return artist
 		}
 		return nil
 	}
@@ -271,6 +279,8 @@ enum ArtistPageItem: Decodable {
 		switch try container.decode(String.self, forKey: .type) {
 		case "ALBUM":
 			self = .album(try container.decode(Album.self, forKey: .data))
+		case "ARTIST":
+			self = .artist(try container.decode(Artist.self, forKey: .data))
 		default:
 			self = .other
 		}

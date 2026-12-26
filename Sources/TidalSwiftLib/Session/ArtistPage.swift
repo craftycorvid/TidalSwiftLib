@@ -8,6 +8,8 @@ import Foundation
 /// A list on an artist's page in Tidal's own apps
 enum ArtistPageList: String {
 	case compilations = "ARTIST_COMPILATIONS"
+	/// "Fans Also Like"
+	case fansAlsoLike = "ARTIST_SIMILAR_ARTISTS"
 	case liveAlbums = "ARTIST_LIVE_ALBUMS"
 	
 	/// Tidal answers `400` for more
@@ -25,6 +27,12 @@ extension Session {
 	/// - Note: Tidal leaves out the albums' `url` here
 	public func artistCompilations(artistId: Int) async -> [Album]? {
 		try? await artistPageItems(.compilations, artistId: artistId).compactMap(\.album)
+	}
+	
+	/// The artists Tidal shows as "Fans Also Like" on the artist's page. ``artistSimilar(artistId:)`` is an older list with other artists.
+	/// - Note: Tidal leaves out the artists' `url` here
+	public func artistFansAlsoLike(artistId: Int, limit: Int = 999) async -> [Artist]? {
+		try? await artistPageItems(.fansAlsoLike, artistId: artistId, limit: limit).compactMap(\.artist)
 	}
 	
 	/// Reads a list page by page. Tidal gives no total, so a page that isn't full is the last one.

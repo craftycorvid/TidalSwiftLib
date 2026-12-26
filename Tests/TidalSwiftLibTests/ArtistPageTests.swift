@@ -31,6 +31,15 @@ struct ArtistPageTests {
 		"""#
 	}
 	
+	/// An artist as the artist's page lists it
+	nonisolated static func artist(_ id: Int) -> String {
+		#"""
+		{"type":"ARTIST","following":false,"data":{"id":\#(id),"name":"Artist \#(id)","picture":"picture","popularity":39,"doublePopularity":0.39,"artistTypes":["ARTIST","CONTRIBUTOR"],
+		"artistRoles":[{"categoryId":-1,"category":"Artist"}],"mixes":{"ARTIST_MIX":"mix"},"vibrantColor":"#FFFFFF","selectedAlbumCoverFallback":null,"handle":null,"userId":null,
+		"artworkId":null,"spotlighted":false,"contributionsEnabled":false,"cashAppOnboarded":false}}
+		"""#
+	}
+	
 	/// Answers with these items, in pages as large as requested
 	func answer(_ items: [String]) {
 		fake.answer { request in
@@ -70,6 +79,23 @@ struct ArtistPageTests {
 		
 		#expect(albums.map(\.id) == [1])
 		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_COMPILATIONS/view-all")
+	}
+	
+	@Test func listsFansAlsoLike() async throws {
+		answer([Self.artist(1), Self.artist(2)])
+		let artists = try #require(await session.artistFansAlsoLike(artistId: 7))
+		
+		#expect(artists.map(\.id) == [1, 2])
+		#expect(artists.first?.name == "Artist 1")
+		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_SIMILAR_ARTISTS/view-all")
+	}
+	
+	@Test func stopsAtLimit() async throws {
+		answer((0..<120).map(Self.artist))
+		let artists = try #require(await session.artistFansAlsoLike(artistId: 7, limit: 60))
+		
+		#expect(artists.map(\.id) == Array(0..<60))
+		#expect(fake.requests.map { Self.query(of: $0)["limit"] } == ["50", "10"])
 	}
 	
 	@Test(arguments: [0, 49, 50, 51, 120])

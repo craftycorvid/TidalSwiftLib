@@ -137,6 +137,15 @@ extension LiveTests {
 			#expect(!artists.contains { $0.id == TestItems.similarArtistId })
 		}
 		
+		@Test func fansAlsoLike() async throws {
+			let session = try await LiveSession.session()
+			let artists = try #require(await session.artistFansAlsoLike(artistId: TestItems.similarArtistId, limit: 60))
+			
+			#expect(artists.count == 60)
+			#expect(Set(artists.map(\.id)).count == 60)
+			#expect(!artists.contains { $0.id == TestItems.similarArtistId })
+		}
+		
 		@Test func radio() async throws {
 			let session = try await LiveSession.session()
 			let tracks = try #require(await session.artistRadio(artistId: TestItems.artistId))
