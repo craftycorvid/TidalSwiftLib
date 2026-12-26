@@ -107,6 +107,13 @@ extension LiveTests {
 			#expect(!live.contains { $0.id == TestItems.albumId })
 		}
 		
+		@Test func compilations() async throws {
+			let session = try await LiveSession.session()
+			let compilations = try #require(await session.artistCompilations(artistId: TestItems.artistId))
+			
+			#expect(!compilations.isEmpty)
+		}
+		
 		@Test func topTracks() async throws {
 			let session = try await LiveSession.session()
 			let tracks = try #require(await session.artistTopTracks(artistId: TestItems.artistId, limit: 10))

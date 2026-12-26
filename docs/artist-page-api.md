@@ -42,3 +42,4 @@ Findings from probing the artist page of Tidal's own apps (December 2026) with t
 `Session` wraps these lists:
 
 - `artistLiveAlbums(artistId:)`
+- `artistCompilations(artistId:)`

@@ -7,6 +7,7 @@ import Foundation
 
 /// A list on an artist's page in Tidal's own apps
 enum ArtistPageList: String {
+	case compilations = "ARTIST_COMPILATIONS"
 	case liveAlbums = "ARTIST_LIVE_ALBUMS"
 	
 	/// Tidal answers `400` for more
@@ -18,6 +19,12 @@ extension Session {
 	/// - Note: Tidal leaves out the albums' `url` here
 	public func artistLiveAlbums(artistId: Int) async -> [Album]? {
 		try? await artistPageItems(.liveAlbums, artistId: artistId).compactMap(\.album)
+	}
+	
+	/// The artist's own compilations, like a best-of, in the order of the artist's page. ``artistAlbums(artistId:filter:order:orderDirection:limit:offset:)`` has them among the other albums, and compilations of several artists as ``ArtistAlbumFilter/appearances``.
+	/// - Note: Tidal leaves out the albums' `url` here
+	public func artistCompilations(artistId: Int) async -> [Album]? {
+		try? await artistPageItems(.compilations, artistId: artistId).compactMap(\.album)
 	}
 	
 	/// Reads a list page by page. Tidal gives no total, so a page that isn't full is the last one.

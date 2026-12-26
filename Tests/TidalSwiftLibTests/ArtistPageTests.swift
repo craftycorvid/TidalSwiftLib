@@ -64,6 +64,14 @@ struct ArtistPageTests {
 		#expect(request.value(forHTTPHeaderField: "x-tidal-client-version") != nil)
 	}
 	
+	@Test func listsCompilations() async throws {
+		answer([Self.album(1)])
+		let albums = try #require(await session.artistCompilations(artistId: 7))
+		
+		#expect(albums.map(\.id) == [1])
+		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_COMPILATIONS/view-all")
+	}
+	
 	@Test(arguments: [0, 49, 50, 51, 120])
 	func readsAllPages(count: Int) async throws {
 		answer((0..<count).map(Self.album))
