@@ -129,6 +129,42 @@ public struct Track: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
+extension Track {
+	/// The lists of Tidal's v2 API leave out the `url`, so it's filled in
+	public init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: CodingKeys.self)
+		id = try container.decode(Int.self, forKey: .id)
+		title = try container.decode(String.self, forKey: .title)
+		duration = try container.decode(Int.self, forKey: .duration)
+		replayGain = try container.decode(Float.self, forKey: .replayGain)
+		peak = try container.decodeIfPresent(Float.self, forKey: .peak)
+		allowStreaming = try container.decode(Bool.self, forKey: .allowStreaming)
+		streamReady = try container.decode(Bool.self, forKey: .streamReady)
+		streamStartDate = try container.decodeIfPresent(Date.self, forKey: .streamStartDate)
+		premiumStreamingOnly = try container.decodeIfPresent(Bool.self, forKey: .premiumStreamingOnly)
+		trackNumber = try container.decode(Int.self, forKey: .trackNumber)
+		volumeNumber = try container.decode(Int.self, forKey: .volumeNumber)
+		version = try container.decodeIfPresent(String.self, forKey: .version)
+		popularity = try container.decode(Int.self, forKey: .popularity)
+		copyright = try container.decodeIfPresent(String.self, forKey: .copyright)
+		description = try container.decodeIfPresent(String.self, forKey: .description)
+		url = try container.decodeIfPresent(URL.self, forKey: .url) ?? URL(string: "http://www.tidal.com/track/\(id)")!
+		isrc = try container.decodeIfPresent(String.self, forKey: .isrc)
+		editable = try container.decode(Bool.self, forKey: .editable)
+		explicit = try container.decode(Bool.self, forKey: .explicit)
+		audioQuality = try container.decodeIfPresent(AudioQuality.self, forKey: .audioQuality)
+		audioModes = try container.decodeIfPresent([AudioMode].self, forKey: .audioModes)
+		mediaMetadata = try container.decodeIfPresent(MediaMetadata.self, forKey: .mediaMetadata)
+		artist = try container.decodeIfPresent(Artist.self, forKey: .artist)
+		artists = try container.decode([Artist].self, forKey: .artists)
+		album = try container.decode(Album.self, forKey: .album)
+		mixes = try container.decodeIfPresent(TrackMixes.self, forKey: .mixes)
+		dateAdded = try container.decodeIfPresent(Date.self, forKey: .dateAdded)
+		index = try container.decodeIfPresent(Int.self, forKey: .index)
+		itemUuid = try container.decodeIfPresent(UUID.self, forKey: .itemUuid)
+	}
+}
+
 public struct AudioStream {
 	/// For DASH streams a URL with a custom scheme, which only ``makeAsset(options:)`` can play.
 	/// Use ``download(to:)`` to store a stream.

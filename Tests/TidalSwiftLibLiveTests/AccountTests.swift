@@ -107,6 +107,25 @@ extension LiveTests {
 			#expect(!tracks.isEmpty)
 		}
 		
+		@Test(arguments: HomeFeed.allCases)
+		func homeFeed(feed: HomeFeed) async throws {
+			let session = try await LiveSession.session()
+			let modules = try #require(await session.homeFeed(feed))
+			let module = try #require(modules.first { !$0.isComplete })
+			let items = try #require(await session.homeFeedItems(of: module))
+			
+			#expect(Set(modules.map(\.id)).count == modules.count)
+			#expect(items.count >= module.items.count)
+		}
+		
+		@Test func homeFeedMixes() async throws {
+			let session = try await LiveSession.session()
+			let mixes = try #require(await session.homeFeed()).flatMap(\.items).compactMap(\.mix)
+			let mix = try #require(mixes.first { $0.mixType != .audio })
+			
+			#expect(await session.mixPlaylistTracks(mixId: mix.id)?.isEmpty == false)
+		}
+		
 		@Test func featured() async throws {
 			let session = try await LiveSession.session()
 			let items = try #require(await session.featured())

@@ -39,6 +39,20 @@ public enum MixType: String, Codable {
 	case audio = "DAILY_MIX"
 	case video = "VIDEO_DAILY_MIX"
 	case discovery = "DISCOVERY_MIX"
+	case newArrivals = "NEW_RELEASE_MIX"
+	/// The radio of an artist
+	case artist = "ARTIST_MIX"
+	/// The radio of a track
+	case track = "TRACK_MIX"
+	/// The most played tracks of a month
+	case monthlyHistory = "HISTORY_MONTHLY_MIX"
+	/// A kind the library doesn't know
+	case other = "OTHER"
+	
+	public init(from decoder: Decoder) throws {
+		let type = try decoder.singleValueContainer().decode(String.self)
+		self = MixType(rawValue: type) ?? .other
+	}
 }
 
 public struct MixesItem: Codable, Equatable, Identifiable {

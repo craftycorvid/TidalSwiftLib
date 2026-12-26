@@ -243,40 +243,57 @@ nonisolated struct CollectionItemsAnswer: Decodable, Sendable {
 	}
 }
 
-// MARK: - Artist page (api.tidal.com/v2/artist)
+// MARK: - Pages (api.tidal.com/v2/artist, api.tidal.com/v2/home)
 
-/// A page of a list on an artist's page
-struct ArtistPageItems: Decodable {
-	let items: [ArtistPageItem]
+/// An item in a list on a page of Tidal's own apps. A list can have several kinds of them.
+public enum PageItem: Equatable, Identifiable {
+	case album(Album)
+	case artist(Artist)
+	case mix(MixesItem)
+	case playlist(Playlist)
+	case track(Track)
+	case video(Video)
+	
+	public var id: String {
+		switch self {
+		case let .album(album): "album-\(album.id)"
+		case let .artist(artist): "artist-\(artist.id)"
+		case let .mix(mix): "mix-\(mix.id)"
+		case let .playlist(playlist): "playlist-\(playlist.uuid)"
+		case let .track(track): "track-\(track.id)"
+		case let .video(video): "video-\(video.id)"
+		}
+	}
+	
+	public var album: Album? {
+		if case let .album(album) = self { album } else { nil }
+	}
+	
+	public var artist: Artist? {
+		if case let .artist(artist) = self { artist } else { nil }
+	}
+	
+	public var mix: MixesItem? {
+		if case let .mix(mix) = self { mix } else { nil }
+	}
+	
+	public var playlist: Playlist? {
+		if case let .playlist(playlist) = self { playlist } else { nil }
+	}
+	
+	public var track: Track? {
+		if case let .track(track) = self { track } else { nil }
+	}
+	
+	public var video: Video? {
+		if case let .video(video) = self { video } else { nil }
+	}
 }
 
-enum ArtistPageItem: Decodable {
-	case album(Album)
-	case playlist(V2Playlist)
-	case artist(Artist)
-	/// Of a type the library doesn't use
-	case other
-	
-	var album: Album? {
-		if case let .album(album) = self {
-			return album
-		}
-		return nil
-	}
-	
-	var playlist: Playlist? {
-		if case let .playlist(playlist) = self {
-			return Playlist(playlist)
-		}
-		return nil
-	}
-	
-	var artist: Artist? {
-		if case let .artist(artist) = self {
-			return artist
-		}
-		return nil
-	}
+/// How a page has an item
+struct PageEntry: Decodable {
+	/// Nil if it's of a kind the library doesn't use
+	let item: PageItem?
 	
 	private enum CodingKeys: String, CodingKey {
 		case type, data
@@ -286,13 +303,55 @@ enum ArtistPageItem: Decodable {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		switch try container.decode(String.self, forKey: .type) {
 		case "ALBUM":
-			self = .album(try container.decode(Album.self, forKey: .data))
-		case "PLAYLIST":
-			self = .playlist(try container.decode(V2Playlist.self, forKey: .data))
+			item = .album(try container.decode(Album.self, forKey: .data))
 		case "ARTIST":
-			self = .artist(try container.decode(Artist.self, forKey: .data))
+			item = .artist(try container.decode(Artist.self, forKey: .data))
+		case "MIX":
+			item = .mix(MixesItem(try container.decode(V2Mix.self, forKey: .data)))
+		case "PLAYLIST":
+			item = Playlist(try container.decode(V2Playlist.self, forKey: .data)).map(PageItem.playlist)
+		case "TRACK":
+			item = .track(try container.decode(Track.self, forKey: .data))
+		case "VIDEO":
+			item = .video(try container.decode(Video.self, forKey: .data))
 		default:
-			self = .other
+			item = nil
 		}
+	}
+}
+
+/// A list on a page, or a part of it
+struct PageList: Decodable {
+	let items: [PageEntry]
+}
+
+/// A mix as the pages have it
+struct V2Mix: Decodable {
+	struct TextInfo: Decodable {
+		let text: String?
+	}
+	
+	let id: String
+	let type: MixType
+	let titleTextInfo: TextInfo
+	let subtitleTextInfo: TextInfo?
+	let mixImages: [V2MixImage]?
+}
+
+struct V2MixImage: Decodable {
+	/// `SMALL`, `MEDIUM` or `LARGE`
+	let size: String
+	let width: Int
+	let height: Int
+	let url: URL
+}
+
+extension MixesItem {
+	init(_ mix: V2Mix) {
+		func image(_ size: String) -> MixesImage? {
+			mix.mixImages?.first { $0.size == size }.map { MixesImage(width: $0.width, height: $0.height, url: $0.url) }
+		}
+		self.init(id: mix.id, title: mix.titleTextInfo.text ?? "", subTitle: mix.subtitleTextInfo?.text ?? "",
+				  images: MixesImages(small: image("SMALL"), medium: image("MEDIUM"), large: image("LARGE")), mixType: mix.type)
 	}
 }
