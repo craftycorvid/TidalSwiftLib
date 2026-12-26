@@ -1,0 +1,94 @@
+//
+//  ArtistPageTests.swift
+//  TidalSwiftLibTests
+//
+
+import Foundation
+import Testing
+@testable import TidalSwiftLib
+
+/// The lists of an artist's page against a fake Tidal
+@MainActor
+struct ArtistPageTests {
+	let fake = FakeTransport()
+	let session: Session
+	
+	init() {
+		session = Session(config: Config(accessToken: "token", refreshToken: "", clientID: "client"), keychainService: "de.melgu.TidalSwiftLib.unit-tests")
+		session.countryCode = "DE"
+		session.userId = 1
+		session.transport = fake.transport
+	}
+	
+	/// An album as the artist's page lists it
+	nonisolated static func album(_ id: Int) -> String {
+		#"""
+		{"type":"ALBUM","following":false,"data":{"id":\#(id),"title":"Album \#(id)","artists":[{"id":7,"name":"Artist","handle":null,"picture":"picture","main":true,"userId":null}],
+		"duration":4113,"cover":"cover","vibrantColor":"#dbd8ab","videoCover":null,"copyright":"(P) 2005","numberOfVolumes":1,"numberOfTracks":17,"numberOfVideos":0,"popularity":24,
+		"doublePopularity":0.24,"version":null,"releaseDate":"2006-02-14","type":"ALBUM","explicit":true,"upc":"0","audioQuality":"LOSSLESS",
+		"masterAlbum":{"id":"master","releaseDate":"2006-02-14","categories":["LIVE"]},"allowStreaming":true,"streamStartDate":"2021-04-09T00","streamReady":true,"payToStream":false,
+		"audioModes":["STEREO"],"adSupportedStreamReady":true,"mediaMetadata":{"tags":["LOSSLESS"]},"djReady":true,"stemReady":false,"upload":false,"accessType":"PUBLIC"}}
+		"""#
+	}
+	
+	/// Answers with these items, in pages as large as requested
+	func answer(_ items: [String]) {
+		fake.answer { request in
+			let query = Self.query(of: request)
+			guard let limit = query["limit"].flatMap(Int.init), let offset = query["offset"].flatMap(Int.init) else {
+				return .init(statusCode: 400, body: "")
+			}
+			return .init(statusCode: 200, body: #"{"title":"List","items":[\#(items.dropFirst(offset).prefix(limit).joined(separator: ","))]}"#)
+		}
+	}
+	
+	nonisolated static func query(of request: URLRequest) -> [String: String] {
+		let items = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
+		return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+	}
+	
+	@Test func listsLiveAlbums() async throws {
+		answer([Self.album(1), Self.album(2)])
+		let albums = try #require(await session.artistLiveAlbums(artistId: 7))
+		
+		#expect(albums.map(\.id) == [1, 2])
+		#expect(albums.first?.title == "Album 1")
+		#expect(albums.first?.artists?.map(\.id) == [7])
+		#expect(albums.first?.releaseDate == Date(timeIntervalSince1970: 1_139_875_200))
+		
+		let request = try #require(fake.requests.first)
+		#expect(fake.requests.count == 1)
+		#expect(request.url?.path() == "/v2/artist/ARTIST_LIVE_ALBUMS/view-all")
+		#expect(Self.query(of: request)["artistId"] == "7")
+		// Tidal rejects the request without it
+		#expect(request.value(forHTTPHeaderField: "x-tidal-client-version") != nil)
+	}
+	
+	@Test(arguments: [0, 49, 50, 51, 120])
+	func readsAllPages(count: Int) async throws {
+		answer((0..<count).map(Self.album))
+		let albums = try #require(await session.artistLiveAlbums(artistId: 7))
+		
+		#expect(albums.map(\.id) == Array(0..<count))
+		#expect(fake.requests.count == count / 50 + 1)
+		// Tidal rejects more
+		#expect(fake.requests.allSatisfy { Self.query(of: $0)["limit"] == "50" })
+	}
+	
+	@Test func skipsItemsOfOtherTypes() async throws {
+		answer([#"{"type":"SOMETHING_NEW","data":{"id":"x"}}"#, Self.album(1)])
+		let albums = try #require(await session.artistLiveAlbums(artistId: 7))
+		#expect(albums.map(\.id) == [1])
+	}
+	
+	/// An empty list would look as if there were no live albums
+	@Test func failsForUnreadableAlbum() async {
+		answer([Self.album(1), #"{"type":"ALBUM","data":{"id":2}}"#])
+		#expect(await session.artistLiveAlbums(artistId: 7) == nil)
+	}
+	
+	@Test func failsIfRejected() async {
+		fake.answer("GET", 400)
+		#expect(await session.artistLiveAlbums(artistId: 7) == nil)
+	}
+}

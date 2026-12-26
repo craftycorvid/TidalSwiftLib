@@ -77,6 +77,9 @@ extension Network {
 	/// The media type of `openapi.tidal.com`, which takes and answers JSON:API documents
 	static let jsonAPIContentType = "application/vnd.api+json"
 	
+	/// The pages of `api.tidal.com/v2` answer `400` without a client version. Its value isn't checked.
+	static let clientVersionHeader = ["x-tidal-client-version": "2025.10.29"]
+	
 	static func encodeParameters(_ parameters: [String: String]) -> String {
 		let queryItems = parameters.map { URLQueryItem(name: $0, value: $1) }
 		var components = URLComponents()
@@ -112,7 +115,7 @@ extension Network {
 	}
 	
 	/// - Parameter jsonBody: A JSON:API document to send. With it, the parameters are part of the URL.
-	static func request(method: HttpMethod, url: URL, parameters: [String: String], etag: Int? = nil, jsonBody: Data? = nil, accessToken: String?, xTidalToken: String?, transport: HTTPTransport = urlSessionTransport) async throws -> Response {
+	static func request(method: HttpMethod, url: URL, parameters: [String: String], headers: [String: String] = [:], etag: Int? = nil, jsonBody: Data? = nil, accessToken: String?, xTidalToken: String?, transport: HTTPTransport = urlSessionTransport) async throws -> Response {
 		var request = URLRequest(url: url)
 		request.setValue(jsonBody == nil ? "application/x-www-form-urlencoded" : jsonAPIContentType, forHTTPHeaderField: "Content-Type")
 		if let accessToken = accessToken {
@@ -123,6 +126,9 @@ extension Network {
 		}
 		if let etag = etag {
 			request.setValue("\"\(etag)\"", forHTTPHeaderField: "If-None-Match")
+		}
+		for (field, value) in headers {
+			request.setValue(value, forHTTPHeaderField: field)
 		}
 		
 		request.httpMethod = method.rawValue

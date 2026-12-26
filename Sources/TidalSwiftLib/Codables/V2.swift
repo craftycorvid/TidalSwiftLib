@@ -242,3 +242,37 @@ nonisolated struct CollectionItemsAnswer: Decodable, Sendable {
 		Set((meta?.skipped ?? []).filter { $0.reason == "NOT_FOUND" }.map(\.id))
 	}
 }
+
+// MARK: - Artist page (api.tidal.com/v2/artist)
+
+/// A page of a list on an artist's page
+struct ArtistPageItems: Decodable {
+	let items: [ArtistPageItem]
+}
+
+enum ArtistPageItem: Decodable {
+	case album(Album)
+	/// Of a type the library doesn't use
+	case other
+	
+	var album: Album? {
+		if case let .album(album) = self {
+			return album
+		}
+		return nil
+	}
+	
+	private enum CodingKeys: String, CodingKey {
+		case type, data
+	}
+	
+	init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: CodingKeys.self)
+		switch try container.decode(String.self, forKey: .type) {
+		case "ALBUM":
+			self = .album(try container.decode(Album.self, forKey: .data))
+		default:
+			self = .other
+		}
+	}
+}

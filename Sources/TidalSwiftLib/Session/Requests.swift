@@ -18,8 +18,8 @@ extension Session {
 	}
 	
 	/// - Parameter login: The login to use instead of the main one
-	func get<Result: Decodable>(url: URL, parameters: [String: String], login: Config? = nil, decoder: JSONDecoder = .custom) async throws -> Result {
-		let response = try await authenticatedRequest(method: .get, url: url, parameters: parameters, login: login)
+	func get<Result: Decodable>(url: URL, parameters: [String: String], headers: [String: String] = [:], login: Config? = nil, decoder: JSONDecoder = .custom) async throws -> Result {
+		let response = try await authenticatedRequest(method: .get, url: url, parameters: parameters, headers: headers, login: login)
 		return try decoder.decode(Result.self, from: response.data)
 	}
 	
@@ -53,15 +53,15 @@ extension Session {
 		return try decoder.decode(Result.self, from: response.data)
 	}
 	
-	private func authenticatedRequest(method: Network.HttpMethod, url: URL, parameters: [String: String], etag: Int? = nil, jsonBody: Data? = nil, login: Config? = nil) async throws -> Response {
+	private func authenticatedRequest(method: Network.HttpMethod, url: URL, parameters: [String: String], headers: [String: String] = [:], etag: Int? = nil, jsonBody: Data? = nil, login: Config? = nil) async throws -> Response {
 		let login = login ?? config
 		// A failed proactive refresh isn't fatal here: the request itself
 		// surfaces the definitive error (network failure or 401 below)
 		try? await refreshAccessTokenIfNeeded(of: login)
-		var response = try await Network.request(method: method, url: url, parameters: parameters, etag: etag, jsonBody: jsonBody, accessToken: login.accessToken, xTidalToken: AuthInformation.apiToken, transport: transport)
+		var response = try await Network.request(method: method, url: url, parameters: parameters, headers: headers, etag: etag, jsonBody: jsonBody, accessToken: login.accessToken, xTidalToken: AuthInformation.apiToken, transport: transport)
 		if response.statusCode == 401 {
 			try await refreshAccessToken(of: login)
-			response = try await Network.request(method: method, url: url, parameters: parameters, etag: etag, jsonBody: jsonBody, accessToken: login.accessToken, xTidalToken: AuthInformation.apiToken, transport: transport)
+			response = try await Network.request(method: method, url: url, parameters: parameters, headers: headers, etag: etag, jsonBody: jsonBody, accessToken: login.accessToken, xTidalToken: AuthInformation.apiToken, transport: transport)
 		}
 		guard response.isSuccess else {
 			throw RequestError(statusCode: response.statusCode ?? 0, body: response.data)

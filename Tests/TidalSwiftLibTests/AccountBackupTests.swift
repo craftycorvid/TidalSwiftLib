@@ -125,6 +125,9 @@ struct AccountBackupTests {
 			#expect(abs(date.timeIntervalSince(expected)) < 0.001, "\(string)")
 		}
 		#expect(Date(v2String: "2026-02-26T18:28:14Z") == Date(timeIntervalSince1970: 1_772_130_494))
+		// Albums on an artist's page
+		#expect(Date(v2String: "2006-02-14") == Date(timeIntervalSince1970: 1_139_875_200))
+		#expect(Date(v2String: "2021-04-09T05") == Date(timeIntervalSince1970: 1_617_944_400))
 		#expect(Date(v2String: "yesterday") == nil)
 	}
 	
