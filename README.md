@@ -79,6 +79,24 @@ if let stream = await track.audioStream(session: session, audioQuality: .max, pr
 }
 ```
 
+### Reporting Plays
+
+Playing a stream doesn't count as a play. Tidal's own apps report what was played, which then shows up in Recently played on all devices and counts for recommendations. To do the same, measure each play with a `PlayTracker`:
+
+```swift
+var tracker = PlayTracker(track: track, stream: stream, source: .album(album.id))
+tracker.resume()
+// When the player pauses, buffers or seeks: tracker.pause(), tracker.resume(), tracker.seek(to: 90)
+
+// When the track ended, or another one is played. Nil if it was played for less than 30 seconds.
+if let play = tracker.finish() {
+	let report = await session.report([play], appName: "My Player", appVersion: "1.0")
+	// Store report.unsent, e.g. without a connection, and report them again later
+}
+```
+
+Let users turn this off, as it says what they listen to.
+
 ### Logging
 
 The library logs with OSLog under the subsystem `de.melgu.TidalSwiftLib` and never writes to stdout, so command line tools can use stdout for their output.

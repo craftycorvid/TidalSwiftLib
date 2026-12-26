@@ -102,11 +102,15 @@ extension Network {
 		/"\s*:\s*"[^"]*"/
 	}
 	
+	/// Access tokens are JWTs. Reported plays have one inside of a form's value.
+	private static let tokenRegex = /eyJ[\w\-]+\.[\w\-]+\.[\w\-]+/
+	
 	/// Blanks secrets in form-encoded request bodies and JSON responses, so they can be logged
 	static func redactingSecrets(_ string: String) -> String {
 		string
 			.replacing(formSecretRegex) { "\($0.1)=<redacted>" }
 			.replacing(jsonSecretRegex) { "\"\($0.1)\":\"<redacted>\"" }
+			.replacing(tokenRegex, with: "<redacted>")
 	}
 	#endif
 	

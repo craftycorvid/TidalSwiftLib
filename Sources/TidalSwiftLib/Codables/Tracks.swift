@@ -97,22 +97,26 @@ public struct Track: Codable, Equatable, Identifiable, Hashable {
 	/// Without the PKCE login, the device login delivers High instead: it only gets the Low qualities encrypted, and Max as High anyway.
 	public func audioStream(session: Session, audioQuality: AudioQuality, preferDolbyAtmos: Bool) async -> AudioStream? {
 		let logins = session.loginKinds
+		let playbackSessionId = UUID()
 		if hasDolbyAtmos && (preferDolbyAtmos || !hasStereo) && logins.contains(.device) {
-			if let url = await session.dolbyAtmosUrl(trackId: id) {
-				return AudioStream(url: url, pathExtension: "m4a", isDolbyAtmos: true)
+			if let url = await session.dolbyAtmosUrl(trackId: id, playbackSessionId: playbackSessionId) {
+				var stream = AudioStream(url: url, pathExtension: "m4a", isDolbyAtmos: true)
+				stream.playbackSessionId = playbackSessionId
+				return stream
 			}
 		}
 		// Tidal sends both logins stereo even for Atmos-only tracks
 		if logins.contains(.pkce) && (audioQuality != .high || !logins.contains(.device)) {
-			if let stream = await session.dashStream(trackId: id, audioQuality: audioQuality) {
+			if let stream = await session.dashStream(trackId: id, audioQuality: audioQuality, playbackSessionId: playbackSessionId) {
 				return stream
 			}
 		}
-		guard let (url, deliveredQuality) = await session.audioUrl(trackId: id, audioQuality: .high) else {
+		guard let (url, deliveredQuality) = await session.audioUrl(trackId: id, audioQuality: .high, playbackSessionId: playbackSessionId) else {
 			return nil
 		}
 		var stream = AudioStream(url: url, pathExtension: session.pathExtension(for: .high), isDolbyAtmos: false)
 		stream.audioQuality = deliveredQuality
+		stream.playbackSessionId = playbackSessionId
 		return stream
 	}
 	
@@ -173,14 +177,17 @@ public struct AudioStream {
 	public let isDolbyAtmos: Bool
 	/// The quality Tidal delivers, which can be lower than the requested one. Nil if Tidal doesn't tell.
 	public internal(set) var audioQuality: AudioQuality?
+	/// What the stream was requested with, so Tidal can match a reported play to it. Nil for stored streams.
+	public internal(set) var playbackSessionId: UUID?
 	/// Segments the stream consists of, if it isn't a single file
 	let dashManifest: DASHManifest?
 	private let trackId: Int?
 	
-	public init(url: URL, pathExtension: String, isDolbyAtmos: Bool) {
+	public init(url: URL, pathExtension: String, isDolbyAtmos: Bool, audioQuality: AudioQuality? = nil) {
 		self.url = url
 		self.pathExtension = pathExtension
 		self.isDolbyAtmos = isDolbyAtmos
+		self.audioQuality = audioQuality
 		self.dashManifest = nil
 		self.trackId = nil
 	}

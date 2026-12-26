@@ -17,8 +17,8 @@ extension Session {
 	/// Unencrypted FLAC in High from the device login, which only gets the Low qualities encrypted.
 	///
 	/// Stereo even for tracks with Dolby Atmos, also for Atmos-only ones. `streamUrl` refuses every track with Atmos.
-	func audioUrl(trackId: Int, audioQuality: AudioQuality) async -> (url: URL, quality: AudioQuality)? {
-		guard let (response, manifest) = await devicePlaybackManifest(trackId: trackId, audioQuality: audioQuality, immersiveAudio: false),
+	func audioUrl(trackId: Int, audioQuality: AudioQuality, playbackSessionId: UUID = UUID()) async -> (url: URL, quality: AudioQuality)? {
+		guard let (response, manifest) = await devicePlaybackManifest(trackId: trackId, audioQuality: audioQuality, immersiveAudio: false, playbackSessionId: playbackSessionId),
 			  response.audioMode != .dolbyAtmos,
 			  manifest.codecs == "flac",
 			  let url = manifest.urls.first else { return nil }
@@ -27,8 +27,8 @@ extension Session {
 	
 	/// Only unencrypted E-AC-3 streams, which AVFoundation plays directly. Tidal refuses Atmos in offline playback mode.
 	/// Only the device login gets them, the PKCE login gets stereo.
-	func dolbyAtmosUrl(trackId: Int) async -> URL? {
-		guard let (response, manifest) = await devicePlaybackManifest(trackId: trackId, audioQuality: .high, immersiveAudio: true),
+	func dolbyAtmosUrl(trackId: Int, playbackSessionId: UUID = UUID()) async -> URL? {
+		guard let (response, manifest) = await devicePlaybackManifest(trackId: trackId, audioQuality: .high, immersiveAudio: true, playbackSessionId: playbackSessionId),
 			  response.audioMode == .dolbyAtmos,
 			  manifest.codecs == "eac3" else { return nil }
 		return manifest.urls.first?.upgradedToHTTPS
@@ -36,7 +36,7 @@ extension Session {
 	
 	/// A single unencrypted file, as `playbackinfopostpaywall` gives the device login for High and Dolby Atmos.
 	/// Tracks with Atmos get it by default, and stereo with `immersiveAudio` off.
-	private func devicePlaybackManifest(trackId: Int, audioQuality: AudioQuality, immersiveAudio: Bool) async -> (TrackPlaybackInfo, TrackManifest)? {
+	private func devicePlaybackManifest(trackId: Int, audioQuality: AudioQuality, immersiveAudio: Bool, playbackSessionId: UUID) async -> (TrackPlaybackInfo, TrackManifest)? {
 		guard let login = login(.device) else { return nil }
 		let url = URL(string: "\(AuthInformation.APILocation)/tracks/\(trackId)/playbackinfopostpaywall")!
 		var parameters = sessionParameters
@@ -45,7 +45,7 @@ extension Session {
 		parameters["assetpresentation"] = "FULL"
 		parameters["immersiveaudio"] = "\(immersiveAudio)"
 		do {
-			let response: TrackPlaybackInfo = try await get(url: url, parameters: parameters, login: login)
+			let response: TrackPlaybackInfo = try await get(url: url, parameters: parameters, headers: headers(playbackSessionId: playbackSessionId), login: login)
 			guard response.manifestMimeType == "application/vnd.tidal.bts",
 				  let decodedManifestData = Data(base64Encoded: response.manifest) else { return nil }
 			let manifest = try JSONDecoder().decode(TrackManifest.self, from: decodedManifestData)
@@ -77,7 +77,7 @@ extension Session {
 	}
 	
 	/// The PKCE login gets unencrypted DASH streams in every quality
-	func dashStream(trackId: Int, audioQuality: AudioQuality) async -> AudioStream? {
+	func dashStream(trackId: Int, audioQuality: AudioQuality, playbackSessionId: UUID = UUID()) async -> AudioStream? {
 		guard let login = login(.pkce) else { return nil }
 		let url = URL(string: "\(AuthInformation.APILocation)/tracks/\(trackId)/playbackinfopostpaywall")!
 		var parameters = sessionParameters
@@ -85,7 +85,7 @@ extension Session {
 		parameters["playbackmode"] = "STREAM"
 		parameters["assetpresentation"] = "FULL"
 		do {
-			let response: TrackPlaybackInfo = try await get(url: url, parameters: parameters, login: login)
+			let response: TrackPlaybackInfo = try await get(url: url, parameters: parameters, headers: headers(playbackSessionId: playbackSessionId), login: login)
 			guard let manifestData = Data(base64Encoded: response.manifest) else { return nil }
 			var stream: AudioStream
 			switch response.manifestMimeType {
@@ -102,11 +102,17 @@ extension Session {
 				return nil
 			}
 			stream.audioQuality = response.audioQuality
+			stream.playbackSessionId = playbackSessionId
 			return stream
 		} catch {
 			logger.error("No DASH stream for track \(trackId): \(String(describing: error), privacy: .public)")
 			return nil
 		}
+	}
+	
+	/// Tidal's own apps request each stream with an ID of its own and report the play under the same one
+	private func headers(playbackSessionId: UUID) -> [String: String] {
+		["x-tidal-streamingsessionid": playbackSessionId.uuidString.lowercased()]
 	}
 	
 	func pathExtension(for audioQuality: AudioQuality) -> String {

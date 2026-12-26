@@ -3,11 +3,14 @@
 //  TidalSwiftLibLiveTests
 //
 
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 import Foundation
 import Testing
 @testable import TidalSwiftLib
 
-/// Tests that change the account. Each one restores what it changed, even when it fails.
+/// Tests that change the account. Each one restores what it changed, even when it fails. Only a reported play stays.
 /// Disabled until they are needed: remove the `.disabled` trait to run them.
 extension LiveTests {
 	@Suite(.disabled("Changes the account"))
@@ -378,5 +381,34 @@ extension LiveTests {
 				}
 			}
 		}
+		
+		#if canImport(AVFoundation)
+		/// Plays a track without sound for as long as Tidal needs to count it, and looks for its album in Recently played.
+		/// It can't be removed from there again, so choose an album that may show up in the account.
+		@Test func reportPlay() async throws {
+			let session = try await LiveSession.session()
+			let track = try #require(await session.track(trackId: TestItems.trackId))
+			let stream = try #require(await track.audioStream(session: session, audioQuality: .high, preferDolbyAtmos: false))
+			var tracker = PlayTracker(track: track, stream: stream, source: .album(TestItems.albumId))
+			
+			let player = AVPlayer(playerItem: AVPlayerItem(asset: stream.makeAsset()))
+			player.volume = 0
+			player.play()
+			while player.timeControlStatus != .playing {
+				try await Task.sleep(for: .milliseconds(20))
+			}
+			tracker.resume()
+			try await Task.sleep(for: .seconds(PlayTracker.minimumListeningTime + 2))
+			player.pause()
+			let finishedPlay = tracker.finish()
+			let play = try #require(finishedPlay)
+			
+			let report = await session.report([play], appName: "TidalSwiftLib Tests", appVersion: "1.0")
+			#expect(report.accepted == [play])
+			try await Task.sleep(for: .seconds(10))
+			let recentlyPlayed = try #require(await session.homeFeed()?.first { $0.id == "CONTINUE_LISTEN_TO" })
+			#expect(recentlyPlayed.items.first?.album?.id == TestItems.albumId)
+		}
+		#endif
 	}
 }

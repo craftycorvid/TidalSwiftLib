@@ -23,6 +23,8 @@ enum AuthInformation {
 	static let APIv2Location = "https://api.tidal.com/v2"
 	/// Tidal's official API, which can set the date of a favorite
 	static let OpenAPILocation = "https://openapi.tidal.com/v2"
+	/// Where Tidal's own apps report what was played
+	static let EventLocation = "https://ec.tidal.com/api/event-batch"
 	static let AuthLocation = "https://auth.tidal.com/v1/oauth2"
 	static let ImageLocation = "https://resources.tidal.com/images"
 	static let apiToken = "_DSTon1kC8pABnTw" // Direct ALAC, 1080p Videos

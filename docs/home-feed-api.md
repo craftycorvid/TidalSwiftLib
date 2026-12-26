@@ -1,6 +1,6 @@
 # Tidal's Home Feed: Mixes, Recently Played and Recommendations
 
-Findings from probing Tidal's endpoints for the personal home page (November and December 2026) with the library's login, read-only. They are the background for showing Daily Discovery, New Arrivals and recently played in an app, and for reporting plays to Tidal.
+Findings from probing Tidal's endpoints for the personal home page (November and December 2026) with the library's login, read-only. They are the background for showing Daily Discovery, New Arrivals and recently played in an app.
 
 ## Where the mixes are
 
@@ -28,7 +28,7 @@ Modules for the library's login:
 
 | `moduleId` | Title | Items |
 |---|---|---|
-| `CONTINUE_LISTEN_TO` | Recently played | Albums, tracks and playlists, newest first |
+| `CONTINUE_LISTEN_TO` | Recently played | Albums, tracks, playlists, mixes and artists, newest first |
 | `DAILY_MIXES` | Custom mixes | My Daily Discovery, My Mix 1–8, My New Arrivals |
 | `SHORTCUT_LIST` | Shortcuts | Albums, artists and others, without `viewAll` |
 | `BECAUSE_YOU_LISTENED_TO_ALBUM`, `BECAUSE_YOU_ADDED_ALBUM` | Because you listened to, Because you liked (`HORIZONTAL_LIST_WITH_CONTEXT`) | Albums. `header` has the album they are based on, in the shape of an item |
@@ -56,12 +56,7 @@ Modules for the library's login:
 
 ## Recently played reflects only reported plays
 
-`CONTINUE_LISTEN_TO` lists what was played in Tidal's own apps. Fetching a stream doesn't count as a play: the official apps report each play as an event, and a client that doesn't won't show up there. Reported by other clients (Seaglass, High Tide 1.7.0, the open python-tidal PR #415), not yet tested with this library:
-
-- `POST https://ec.tidal.com/api/event-batch` with the bearer token, as `application/x-www-form-urlencoded` in the format of SQS `SendMessageBatch`: up to 10 `SendMessageBatchRequestEntry.<n>.Id`/`.MessageBody`/`.MessageAttribute.*` entries. The answer is SQS-style XML, listing the accepted entries in `SendMessageBatchResultEntry` and malformed ones in `BatchResultErrorEntry`.
-- The event is group `play_log`, name `playback_session`, version 2, with `playbackSessionId`, start and end timestamps and positions, `productType` `TRACK`, the product IDs, audio mode and quality, `sourceType`/`sourceId` (album, playlist, …) and `actions` (`PLAYBACK_START`/`PLAYBACK_STOP`).
-- The `playbackSessionId` has to be sent as the header `x-tidal-streamingsessionid` when fetching `playbackinfopostpaywall`, which the library doesn't do yet.
-- An accepted event only means the collector took it. Whether the play counts shows only once it appears in recently played.
+`CONTINUE_LISTEN_TO` lists what was reported to Tidal, as its own apps do for each play. Fetching a stream doesn't count. `Session.report(_:appName:appVersion:)` does the same, see [play-reporting.md](play-reporting.md).
 
 ## Other endpoints looked at
 
