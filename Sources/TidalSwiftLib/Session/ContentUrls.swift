@@ -17,12 +17,12 @@ extension Session {
 	/// Unencrypted FLAC in High from the device login, which only gets the Low qualities encrypted.
 	///
 	/// Stereo even for tracks with Dolby Atmos, also for Atmos-only ones. `streamUrl` refuses every track with Atmos.
-	func audioUrl(trackId: Int, audioQuality: AudioQuality) async -> (url: URL, quality: AudioQuality)? {
+	func audioUrl(trackId: Int, audioQuality: AudioQuality) async -> (url: URL, quality: AudioQuality, sampleRate: Int?, bitDepth: Int?)? {
 		guard let (response, manifest) = await devicePlaybackManifest(trackId: trackId, audioQuality: audioQuality, immersiveAudio: false),
 			  response.audioMode != .dolbyAtmos,
 			  manifest.codecs == "flac",
 			  let url = manifest.urls.first else { return nil }
-		return (url.upgradedToHTTPS, response.audioQuality ?? audioQuality)
+		return (url.upgradedToHTTPS, response.audioQuality ?? audioQuality, response.sampleRate, response.bitDepth)
 	}
 	
 	/// Only unencrypted E-AC-3 streams, which AVFoundation plays directly. Tidal refuses Atmos in offline playback mode.
@@ -102,6 +102,9 @@ extension Session {
 				return nil
 			}
 			stream.audioQuality = response.audioQuality
+			// For AAC, only the manifest has the sample rate
+			stream.sampleRate = response.sampleRate ?? stream.dashManifest?.sampleRate
+			stream.bitDepth = response.bitDepth
 			return stream
 		} catch {
 			logger.error("No DASH stream for track \(trackId): \(String(describing: error), privacy: .public)")

@@ -65,6 +65,8 @@ extension LiveTests {
 			#expect(stream.url.scheme == "https")
 			#expect(stream.url.pathExtension == "flac")
 			#expect(stream.quality == .high)
+			#expect(stream.sampleRate == 44100)
+			#expect(stream.bitDepth == 16)
 		}
 		
 		/// Dolby Atmos when preferred or when a track has nothing else, stereo FLAC otherwise
@@ -83,6 +85,8 @@ extension LiveTests {
 			let expectsDolbyAtmos = modes == .dolbyAtmos || (modes == .stereoAndDolbyAtmos && preferDolbyAtmos)
 			#expect(stream.isDolbyAtmos == expectsDolbyAtmos)
 			#expect(stream.pathExtension == (expectsDolbyAtmos ? "m4a" : "flac"))
+			#expect(stream.sampleRate == (expectsDolbyAtmos ? nil : 44100))
+			#expect(stream.bitDepth == (expectsDolbyAtmos ? nil : 16))
 		}
 		
 		@Test(arguments: [AudioQuality.max, .high, .medium])
@@ -95,6 +99,8 @@ extension LiveTests {
 			
 			#expect(!stream.isDolbyAtmos)
 			#expect(stream.audioQuality != nil)
+			#expect(stream.sampleRate == 44100)
+			#expect(stream.bitDepth == (quality == .medium ? nil : 16))
 		}
 		
 		@Test func video() async throws {
