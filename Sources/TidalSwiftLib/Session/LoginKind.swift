@@ -12,7 +12,7 @@ import Foundation
 public enum LoginKind: Sendable, CaseIterable {
 	/// Device flow with TidalSwift's own client: up to FLAC 16 bit / 44.1 kHz, and Dolby Atmos
 	case device
-	/// Authorization code flow with PKCE as Tidal's Android app, see ``Session/startPKCEAuthorization()``:
+	/// Authorization code flow with PKCE as Tidal's Android app, see ``Session/startPKCEAuthorization(redirectUrl:)``:
 	/// up to FLAC 24 bit / 192 kHz, but no Dolby Atmos
 	case pkce
 }

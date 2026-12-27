@@ -18,6 +18,8 @@ enum AuthInformation {
 	static let PKCEScope = "r_usr+w_usr+w_sub"
 	static let PKCEAuthorizeLocation = "https://login.tidal.com/authorize"
 	static let PKCERedirectUri = "https://tidal.com/android/login/auth"
+	/// Also accepted for this client, and an app can catch it
+	static let PKCEAppRedirectUri = "tidal://login/auth"
 	static let APILocation = "https://api.tidal.com/v1"
 	/// The private v2 API, which has the playlist folders and favorite mixes
 	static let APIv2Location = "https://api.tidal.com/v2"
