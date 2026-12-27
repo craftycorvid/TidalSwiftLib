@@ -111,11 +111,13 @@ public struct Track: Codable, Equatable, Identifiable, Hashable {
 				return stream
 			}
 		}
-		guard let (url, deliveredQuality) = await session.audioUrl(trackId: id, audioQuality: .high, playbackSessionId: playbackSessionId) else {
+		guard let (url, deliveredQuality, sampleRate, bitDepth) = await session.audioUrl(trackId: id, audioQuality: .high, playbackSessionId: playbackSessionId) else {
 			return nil
 		}
 		var stream = AudioStream(url: url, pathExtension: session.pathExtension(for: .high), isDolbyAtmos: false)
 		stream.audioQuality = deliveredQuality
+		stream.sampleRate = sampleRate
+		stream.bitDepth = bitDepth
 		stream.playbackSessionId = playbackSessionId
 		return stream
 	}
@@ -177,6 +179,10 @@ public struct AudioStream {
 	public let isDolbyAtmos: Bool
 	/// The quality Tidal delivers, which can be lower than the requested one. Nil if Tidal doesn't tell.
 	public internal(set) var audioQuality: AudioQuality?
+	/// In Hz, e.g. 44100. Nil if Tidal doesn't tell, as for Dolby Atmos.
+	public internal(set) var sampleRate: Int?
+	/// Bits per sample, 16 or 24. Nil if Tidal doesn't tell, as for AAC and Dolby Atmos.
+	public internal(set) var bitDepth: Int?
 	/// What the stream was requested with, so Tidal can match a reported play to it. Nil for stored streams.
 	public internal(set) var playbackSessionId: UUID?
 	/// Segments the stream consists of, if it isn't a single file
@@ -228,6 +234,9 @@ public struct AudioStream {
 struct TrackPlaybackInfo: Decodable {
 	let audioMode: AudioMode
 	let audioQuality: AudioQuality?
+	/// Only for FLAC, like the bit depth
+	let sampleRate: Int?
+	let bitDepth: Int?
 	let manifestMimeType: String
 	let manifest: String
 }

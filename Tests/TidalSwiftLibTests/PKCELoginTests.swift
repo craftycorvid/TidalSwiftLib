@@ -52,6 +52,15 @@ struct PKCELoginTests {
 		#expect(query["client_id"]?.isEmpty == false)
 	}
 	
+	@Test func loginUrlAndTokenRequestNameTheSameRedirect() {
+		for redirectUrl in [PKCEAuthorization.redirectUrl, PKCEAuthorization.appRedirectUrl] {
+			let authorization = session.startPKCEAuthorization(redirectUrl: redirectUrl)
+			
+			#expect(queryItems(of: authorization.loginUrl)["redirect_uri"] == redirectUrl.absoluteString)
+			#expect(authorization.redirectUri == redirectUrl.absoluteString)
+		}
+	}
+	
 	@Test func authorizationsDiffer() {
 		let first = session.startPKCEAuthorization()
 		let second = session.startPKCEAuthorization()

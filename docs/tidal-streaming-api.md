@@ -69,7 +69,7 @@ Logged in with the Android client that [tidalapi](https://github.com/EbbLabs/pyt
 | `LOSSLESS`, `STREAM` or `OFFLINE` | DASH manifest (`application/dash+xml`), `flac`, 16 bit / 44.1 kHz, no `ContentProtection` |
 | `HI_RES_LOSSLESS`, `STREAM` or `OFFLINE` | DASH manifest, `flac`, **24 bit / 48 kHz**, ~1.66 Mbit/s, no `ContentProtection`, `audioQuality: HI_RES_LOSSLESS` |
 
-- The response carries `bitDepth` and `sampleRate`.
+- The response carries `bitDepth` and `sampleRate` for FLAC, with both logins. For AAC and Dolby Atmos they're missing (December 2026), but the DASH manifest has the sample rate of AAC as `audioSamplingRate`.
 - A track without the `HIRES_LOSSLESS` tag gets 16/44.1 for `HI_RES_LOSSLESS`.
 - So unencrypted Hi-Res is available, also in offline mode, but only as DASH, which `AVPlayer` can't play. Playing or downloading it means fetching and joining the DASH segments.
 - `HIGH` gives unencrypted AAC-LC (`mp4a.40.2`, ~320 kbit/s) and `LOW` unencrypted HE-AAC (`mp4a.40.5`, ~97 kbit/s), both 44.1 kHz as DASH, unlike the Widevine/PlayReady DASH TidalSwift's client gets. Both play through `DASHAsset`.

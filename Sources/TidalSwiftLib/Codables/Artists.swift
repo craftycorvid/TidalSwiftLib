@@ -26,6 +26,8 @@ public struct Artist: Codable, Equatable, Identifiable, Hashable {
 	public let artistTypes: Set<ArtistType>?
 	public let url: URL?
 	public let picture: String?
+	/// An album cover for artists without a photo. The favorites have it only here, the artist's own entry has it as `picture`.
+	public let selectedAlbumCoverFallback: String?
 	public let popularity: Int?
 	public let type: String? // What role he/she played
 	public let banner: String?
@@ -40,7 +42,7 @@ public struct Artist: Codable, Equatable, Identifiable, Hashable {
 	}
 	
 	public func pictureUrl(session: Session, resolution: Int) -> URL? {
-		guard let picture = picture else {
+		guard let picture = picture ?? selectedAlbumCoverFallback else {
 			return nil
 		}
 		return session.imageUrl(imageId: picture, resolution: resolution)

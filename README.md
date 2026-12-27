@@ -68,6 +68,16 @@ There are two ways to log in, which get different streams. A session can hold on
 
 Whichever login comes first is the main one. Logging in with the other kind adds it as the second login, `loginKinds` tells which ones the session holds.
 
+Apps on Apple platforms can spare their users copying the address: start the PKCE login with `PKCEAuthorization.appRedirectUrl`, which an `ASWebAuthenticationSession` can catch. In SwiftUI:
+
+```swift
+@Environment(\.webAuthenticationSession) private var webAuthenticationSession
+
+let authorization = session.startPKCEAuthorization(redirectUrl: PKCEAuthorization.appRedirectUrl)
+let redirectUrl = try await webAuthenticationSession.authenticate(using: authorization.loginUrl, callbackURLScheme: PKCEAuthorization.appRedirectUrl.scheme!)
+try await session.finishPKCEAuthorization(authorization, redirectUrl: redirectUrl)
+```
+
 ### Playing and Storing Tracks
 
 `Track.audioStream(session:audioQuality:preferDolbyAtmos:)` returns the stream. Some streams are split into segments, so play them through `makeAsset(options:)` and store them with `download(to:)` instead of using their `url` directly.
