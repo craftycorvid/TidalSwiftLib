@@ -98,6 +98,15 @@ extension LiveTests {
 	}
 	
 	@Suite struct Discovery {
+		/// Empty if no favorite artist released something in the last months
+		@Test func feed() async throws {
+			let session = try await LiveSession.session()
+			let activities = try #require(await session.feed())
+			
+			#expect(activities.map(\.date) == activities.map(\.date).sorted(by: >))
+			#expect(activities.allSatisfy { $0.album.artists?.isEmpty == false && $0.album.type != nil })
+		}
+		
 		@Test func mixes() async throws {
 			let session = try await LiveSession.session()
 			let mixes = try #require(await session.mixes())
