@@ -11,14 +11,14 @@ import AVFoundation
 #endif
 import Foundation
 
-struct Tracks: @MainActor PagedList {
+nonisolated struct Tracks: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Track]
 }
 
-public struct TrackMixes: Codable {
+nonisolated public struct TrackMixes: Codable, Sendable {
 	public let trackMix: String?
 	
 	enum CodingKeys: String, CodingKey {
@@ -26,7 +26,7 @@ public struct TrackMixes: Codable {
 	}
 }
 
-public struct Track: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Track: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public let id: Int
 	public let title: String
 	public let duration: Int
@@ -95,7 +95,7 @@ public struct Track: Codable, Equatable, Identifiable, Hashable {
 	///
 	/// Dolby Atmos needs the device login, Max, Low 320 and Low 96 the PKCE login. With both, High uses the device login.
 	/// Without the PKCE login, the device login delivers High instead: it only gets the Low qualities encrypted, and Max as High anyway.
-	public func audioStream(session: Session, audioQuality: AudioQuality, preferDolbyAtmos: Bool) async -> AudioStream? {
+	@MainActor public func audioStream(session: Session, audioQuality: AudioQuality, preferDolbyAtmos: Bool) async -> AudioStream? {
 		let logins = session.loginKinds
 		let playbackSessionId = UUID()
 		if hasDolbyAtmos && (preferDolbyAtmos || !hasStereo) && logins.contains(.device) {
@@ -135,7 +135,7 @@ public struct Track: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
-extension Track {
+nonisolated extension Track {
 	/// The lists of Tidal's v2 API leave out the `url`, so it's filled in
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -231,7 +231,7 @@ public struct AudioStream {
 	}
 }
 
-struct TrackPlaybackInfo: Decodable {
+nonisolated struct TrackPlaybackInfo: Decodable {
 	let audioMode: AudioMode
 	let audioQuality: AudioQuality?
 	/// Only for FLAC, like the bit depth
@@ -241,13 +241,13 @@ struct TrackPlaybackInfo: Decodable {
 	let manifest: String
 }
 
-struct TrackManifest: Decodable {
+nonisolated struct TrackManifest: Decodable {
 	let codecs: String
 	let encryptionType: String
 	let urls: [URL]
 }
 
-public enum TrackSorting: Int, Codable {
+nonisolated public enum TrackSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case title
 	case artists
@@ -263,32 +263,17 @@ extension Array where Element == Track {
 		case .dateAdded:
 			return self
 		case .title:
-			return self.sorted { $0.title.lowercased() < $1.title.lowercased() }
+			return self.sorted(byTitle: \.title)
 		case .artists:
-			return self.sorted {
-				($0.artists.formArtistString().lowercased(), $0.title.lowercased()) <
-					($1.artists.formArtistString().lowercased(), $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.artists.formArtistString().lowercased() }, thenByTitle: \.title)
 		case .album:
-			return self.sorted {
-				($0.album.title.lowercased(), $0.title.lowercased()) <
-					($1.album.title.lowercased(), $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.album.title.lowercased() }, thenByTitle: \.title)
 		case .duration:
-			return self.sorted {
-				($0.duration, $0.title.lowercased()) <
-					($1.duration, $1.title.lowercased())
-			}
+			return self.sorted(by: \.duration, thenByTitle: \.title)
 		case .popularity:
-			return self.sorted {
-				($0.popularity, $0.title.lowercased()) <
-					($1.popularity, $1.title.lowercased())
-			}
+			return self.sorted(by: \.popularity, thenByTitle: \.title)
 		case .albumReleaseDate:
-			return self.sorted {
-				($0.album.releaseDate ?? Date.distantPast, $0.title.lowercased()) <
-					($1.album.releaseDate ?? Date.distantPast, $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.album.releaseDate ?? Date.distantPast }, thenByTitle: \.title)
 		}
 	}
 }

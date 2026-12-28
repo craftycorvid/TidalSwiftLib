@@ -8,14 +8,14 @@
 
 import Foundation
 
-struct Videos: Decodable {
+nonisolated struct Videos: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Video]
 }
 
-public struct Video: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Video: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public let id: Int
 	public let title: String
 	public let volumeNumber: Int
@@ -64,16 +64,16 @@ public struct Video: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
-struct VideoPlaybackInfo: Decodable {
+nonisolated struct VideoPlaybackInfo: Decodable {
 	let manifest: String
 }
 
-struct VideoManifest: Decodable {
+nonisolated struct VideoManifest: Decodable {
 	let mimeType: String
 	let urls: [String]
 }
 
-public enum VideoSorting: Int, Codable {
+nonisolated public enum VideoSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case title
 	case artists
@@ -88,27 +88,15 @@ extension Array where Element == Video {
 		case .dateAdded:
 			return self
 		case .title:
-			return self.sorted { $0.title.lowercased() < $1.title.lowercased() }
+			return self.sorted(byTitle: \.title)
 		case .artists:
-			return self.sorted {
-				($0.artists.formArtistString().lowercased(), $0.title.lowercased()) <
-					($1.artists.formArtistString().lowercased(), $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.artists.formArtistString().lowercased() }, thenByTitle: \.title)
 		case .releaseDate:
-			return self.sorted {
-				($0.releaseDate ?? Date.distantPast, $0.title.lowercased()) <
-					($1.releaseDate ?? Date.distantPast, $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.releaseDate ?? Date.distantPast }, thenByTitle: \.title)
 		case .duration:
-			return self.sorted {
-				($0.duration, $0.title.lowercased()) <
-					($1.duration, $1.title.lowercased())
-			}
+			return self.sorted(by: \.duration, thenByTitle: \.title)
 		case .popularity:
-			return self.sorted {
-				($0.popularity, $0.title.lowercased()) <
-					($1.popularity, $1.title.lowercased())
-			}
+			return self.sorted(by: \.popularity, thenByTitle: \.title)
 		}
 	}
 }

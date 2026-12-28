@@ -8,25 +8,25 @@
 
 import Foundation
 
-struct Mixes: Decodable {
+nonisolated struct Mixes: Decodable {
 	let selfLink: URL?
 	let id: String
 	let title: String
 	let rows: [MixesModules]
 }
 
-struct MixesModules: Decodable {
+nonisolated struct MixesModules: Decodable {
 	let modules: [MixesModule]
 }
 
-struct MixesModule: Decodable {
+nonisolated struct MixesModule: Decodable {
 	let id: String
 	let width: Int
 	let title: String
 	let pagedList: MixesPagedList
 }
 
-struct MixesPagedList: Decodable {
+nonisolated struct MixesPagedList: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
@@ -34,7 +34,7 @@ struct MixesPagedList: Decodable {
 	let dataApiPath: String
 }
 
-public enum MixType: String, Codable {
+nonisolated public enum MixType: String, Codable, Sendable {
 	case header = "MIX_HEADER" // Because  of how Tidal structures its data
 	case audio = "DAILY_MIX"
 	case video = "VIDEO_DAILY_MIX"
@@ -55,7 +55,7 @@ public enum MixType: String, Codable {
 	}
 }
 
-public struct MixesItem: Codable, Equatable, Identifiable {
+nonisolated public struct MixesItem: Codable, Equatable, Identifiable, Sendable {
 	public let id: String
 	public let title: String
 	public let subTitle: String
@@ -73,7 +73,7 @@ public struct MixesItem: Codable, Equatable, Identifiable {
 	}
 }
 
-public struct MixesImages: Codable {
+nonisolated public struct MixesImages: Codable, Sendable {
 	public let small: MixesImage?
 	public let medium: MixesImage?
 	public let large: MixesImage?
@@ -91,13 +91,13 @@ public struct MixesImages: Codable {
 	}
 }
 
-public struct MixesImage: Codable {
+nonisolated public struct MixesImage: Codable, Sendable {
 	public let width: Int
 	public let height: Int
 	public let url: URL
 }
 
-struct Mix: Decodable {
+nonisolated struct Mix: Decodable {
 	let selfLink: URL?
 	let id: String
 	let title: String
@@ -106,17 +106,17 @@ struct Mix: Decodable {
 	// Das interessante, welche Tracks enthält, ist [1]
 }
 
-struct MixModules: Decodable {
+nonisolated struct MixModules: Decodable {
 	let modules: [MixModule]
 }
 
-enum MixPlaylistType: String, Decodable {
+nonisolated enum MixPlaylistType: String, Decodable {
 	case header = "MIX_HEADER" // Because  of how Tidal structures its data
 	case audio = "TRACK_LIST"
 	case video = "VIDEO_LIST"
 }
 
-struct MixModule: Decodable {
+nonisolated struct MixModule: Decodable {
 	let id: String
 	let title: String
 	let type: MixPlaylistType

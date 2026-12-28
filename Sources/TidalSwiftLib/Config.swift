@@ -8,7 +8,7 @@
 
 import Foundation
 
-enum AuthInformation {
+nonisolated enum AuthInformation {
 	static let OAuthClientID = "4ywnjRfroi84hz7i"
 	static let OAuthClientSecret = "7cNdrLt3NIQg0CHEpMDjcbV38XlwVdstczHqf59QiI0="
 	static let scope = "r_usr+w_usr"

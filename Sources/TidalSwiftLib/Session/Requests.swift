@@ -18,18 +18,18 @@ extension Session {
 	}
 	
 	/// - Parameter login: The login to use instead of the main one
-	func get<Result: Decodable>(url: URL, parameters: [String: String], headers: [String: String] = [:], login: Config? = nil, decoder: JSONDecoder = .custom) async throws -> Result {
+	func get<Result: Decodable & Sendable>(url: URL, parameters: [String: String], headers: [String: String] = [:], login: Config? = nil, decoder: JSONDecoder = .custom) async throws -> Result {
 		let response = try await authenticatedRequest(method: .get, url: url, parameters: parameters, headers: headers, login: login)
-		return try decoder.decode(Result.self, from: response.data)
+		return try await response.decoded(with: decoder)
 	}
 	
 	func post(url: URL, parameters: [String: String], etag: Int? = nil) async throws -> Response {
 		try await authenticatedRequest(method: .post, url: url, parameters: parameters, etag: etag)
 	}
 	
-	func post<Result: Decodable>(url: URL, parameters: [String: String], etag: Int? = nil, decoder: JSONDecoder = .custom) async throws -> Result {
+	func post<Result: Decodable & Sendable>(url: URL, parameters: [String: String], etag: Int? = nil, decoder: JSONDecoder = .custom) async throws -> Result {
 		let response = try await authenticatedRequest(method: .post, url: url, parameters: parameters, etag: etag)
-		return try decoder.decode(Result.self, from: response.data)
+		return try await response.decoded(with: decoder)
 	}
 	
 	func delete(url: URL, parameters: [String: String], etag: Int? = nil) async throws -> Response {
@@ -37,9 +37,9 @@ extension Session {
 	}
 	
 	/// With the parameters in the URL, as the v2 API takes them
-	func put<Result: Decodable>(url: URL, parameters: [String: String], decoder: JSONDecoder = .v2) async throws -> Result {
+	func put<Result: Decodable & Sendable>(url: URL, parameters: [String: String], decoder: JSONDecoder = .v2) async throws -> Result {
 		let response = try await authenticatedRequest(method: .put, url: url, parameters: parameters)
-		return try decoder.decode(Result.self, from: response.data)
+		return try await response.decoded(with: decoder)
 	}
 	
 	/// For changes that answer without a body
@@ -48,9 +48,9 @@ extension Session {
 	}
 	
 	/// Sends a JSON:API document to `openapi.tidal.com`
-	func send<Document: Encodable, Result: Decodable>(_ method: Network.HttpMethod, url: URL, parameters: [String: String] = [:], document: Document, decoder: JSONDecoder = .v2) async throws -> Result {
+	func send<Document: Encodable, Result: Decodable & Sendable>(_ method: Network.HttpMethod, url: URL, parameters: [String: String] = [:], document: Document, decoder: JSONDecoder = .v2) async throws -> Result {
 		let response = try await authenticatedRequest(method: method, url: url, parameters: parameters, jsonBody: try JSONEncoder.v2.encode(document))
-		return try decoder.decode(Result.self, from: response.data)
+		return try await response.decoded(with: decoder)
 	}
 	
 	private func authenticatedRequest(method: Network.HttpMethod, url: URL, parameters: [String: String], headers: [String: String] = [:], etag: Int? = nil, jsonBody: Data? = nil, login: Config? = nil) async throws -> Response {

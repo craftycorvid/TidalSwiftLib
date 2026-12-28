@@ -6,7 +6,7 @@
 import Foundation
 
 /// The pages Tidal's own apps have on their home page
-public enum HomeFeed: String, CaseIterable {
+nonisolated public enum HomeFeed: String, CaseIterable, Sendable {
 	/// Recently played and recommendations for the account
 	case forYou = "static"
 	/// Chosen by Tidal's editors
@@ -16,7 +16,7 @@ public enum HomeFeed: String, CaseIterable {
 }
 
 /// A titled list on the home page
-public struct HomeFeedModule: Equatable, Identifiable {
+nonisolated public struct HomeFeedModule: Equatable, Identifiable, Sendable {
 	/// Tidal's name for it, like `CONTINUE_LISTEN_TO` for recently played
 	public let id: String
 	public let title: String
@@ -34,7 +34,7 @@ public struct HomeFeedModule: Equatable, Identifiable {
 	}
 }
 
-extension HomeFeedModule: Decodable {
+nonisolated extension HomeFeedModule: Decodable {
 	private enum CodingKeys: String, CodingKey {
 		case moduleId, title, subtitle, header, items, viewAll
 	}
@@ -60,8 +60,8 @@ extension HomeFeedModule: Decodable {
 }
 
 /// A part of the home page
-struct HomeFeedPage: Decodable {
-	struct Page: Decodable {
+nonisolated struct HomeFeedPage: Decodable, Sendable {
+	struct Page: Decodable, Sendable {
 		/// Nil for the last part
 		let cursor: String?
 	}

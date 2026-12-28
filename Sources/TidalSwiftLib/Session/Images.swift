@@ -9,7 +9,7 @@
 import Foundation
 
 extension Session {
-	public func imageUrl(imageId: String, resolution: Int, resolutionY: Int? = nil) -> URL? {
+	nonisolated public func imageUrl(imageId: String, resolution: Int, resolutionY: Int? = nil) -> URL? {
 		// Known Sizes (allowed resolutions)
 		// Albums: 80, 160, 320, 640, 1280
 		// Artists: 160, 320, 480, 750

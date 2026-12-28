@@ -8,7 +8,7 @@
 
 import Foundation
 
-struct DeviceAuthorizationResponse: Decodable {
+nonisolated struct DeviceAuthorizationResponse: Decodable {
 	let deviceCode: UUID
 	let userCode: String
 	let verificationUri: URL
@@ -17,7 +17,7 @@ struct DeviceAuthorizationResponse: Decodable {
 	let interval: Int
 }
 
-struct TokenSuccessResponse: Decodable {
+nonisolated struct TokenSuccessResponse: Decodable {
 	let accessToken: String
 	var refreshToken: String? = nil // Is not included in Refresh Token response
 	let tokenType: String // "Bearer"
@@ -33,7 +33,7 @@ struct TokenSuccessResponse: Decodable {
 	}
 }
 
-struct TokenErrorResponse: Decodable {
+nonisolated struct TokenErrorResponse: Decodable {
 	let status: Int
 	let error: String?
 	let subStatus: Int

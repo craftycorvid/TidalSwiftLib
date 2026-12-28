@@ -98,7 +98,7 @@ nonisolated struct V2Playlist: Decodable, Equatable, Sendable {
 	let numberOfVideos: Int
 }
 
-extension Playlist {
+nonisolated extension Playlist {
 	/// The same playlist with another visibility
 	func withPublic(_ isPublic: Bool) -> Playlist {
 		Playlist(uuid: uuid, title: title, numberOfTracks: numberOfTracks, numberOfVideos: numberOfVideos, creator: creator, description: description, duration: duration, lastUpdated: lastUpdated, created: created, type: type, publicPlaylist: isPublic, url: url, image: image, popularity: popularity, squareImage: squareImage)
@@ -246,7 +246,7 @@ nonisolated struct CollectionItemsAnswer: Decodable, Sendable {
 // MARK: - Pages (api.tidal.com/v2/artist, api.tidal.com/v2/home)
 
 /// An item in a list on a page of Tidal's own apps. A list can have several kinds of them.
-public enum PageItem: Equatable, Identifiable {
+nonisolated public enum PageItem: Equatable, Identifiable, Sendable {
 	case album(Album)
 	case artist(Artist)
 	case mix(MixesItem)
@@ -291,7 +291,7 @@ public enum PageItem: Equatable, Identifiable {
 }
 
 /// How a page has an item
-struct PageEntry: Decodable {
+nonisolated struct PageEntry: Decodable, Sendable {
 	/// Nil if it's of a kind the library doesn't use
 	let item: PageItem?
 	
@@ -321,13 +321,13 @@ struct PageEntry: Decodable {
 }
 
 /// A list on a page, or a part of it
-struct PageList: Decodable {
+nonisolated struct PageList: Decodable, Sendable {
 	let items: [PageEntry]
 }
 
 /// A mix as the pages have it
-struct V2Mix: Decodable {
-	struct TextInfo: Decodable {
+nonisolated struct V2Mix: Decodable, Sendable {
+	struct TextInfo: Decodable, Sendable {
 		let text: String?
 	}
 	
@@ -338,7 +338,7 @@ struct V2Mix: Decodable {
 	let mixImages: [V2MixImage]?
 }
 
-struct V2MixImage: Decodable {
+nonisolated struct V2MixImage: Decodable, Sendable {
 	/// `SMALL`, `MEDIUM` or `LARGE`
 	let size: String
 	let width: Int
@@ -346,7 +346,7 @@ struct V2MixImage: Decodable {
 	let url: URL
 }
 
-extension MixesItem {
+nonisolated extension MixesItem {
 	init(_ mix: V2Mix) {
 		func image(_ size: String) -> MixesImage? {
 			mix.mixImages?.first { $0.size == size }.map { MixesImage(width: $0.width, height: $0.height, url: $0.url) }

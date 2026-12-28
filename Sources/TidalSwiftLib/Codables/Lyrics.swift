@@ -8,7 +8,7 @@
 
 import Foundation
 
-public struct Lyrics: Codable, Equatable {
+nonisolated public struct Lyrics: Codable, Equatable, Sendable {
 	public let trackId: Int
 	public let lyricsProvider: String?
 	public let providerCommontrackId: String?
@@ -37,7 +37,7 @@ public struct Lyrics: Codable, Equatable {
 	}
 }
 
-public struct SyncedLyricsLine: Equatable {
+nonisolated public struct SyncedLyricsLine: Equatable, Sendable {
 	public let time: Double
 	public let text: String
 }

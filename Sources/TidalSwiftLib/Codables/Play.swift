@@ -6,7 +6,7 @@
 import Foundation
 
 /// What a track was played from, which Tidal lists in Recently played
-public enum PlaySource: Codable, Hashable {
+nonisolated public enum PlaySource: Codable, Hashable, Sendable {
 	case album(Int)
 	case playlist(String)
 	case mix(String)
@@ -15,10 +15,10 @@ public enum PlaySource: Codable, Hashable {
 
 /// A finished play of a track, as a ``PlayTracker`` measured it.
 /// It can be stored to report it later, e.g. after playing offline.
-public struct Play: Codable, Equatable, Identifiable {
+nonisolated public struct Play: Codable, Equatable, Identifiable, Sendable {
 	/// A change during the play. A seek is a stop at the old position and a start at the new one.
-	struct Action: Codable, Equatable {
-		enum Kind: String, Codable {
+	struct Action: Codable, Equatable, Sendable {
+		enum Kind: String, Codable, Sendable {
 			case start = "PLAYBACK_START"
 			case stop = "PLAYBACK_STOP"
 		}
@@ -45,7 +45,7 @@ public struct Play: Codable, Equatable, Identifiable {
 }
 
 /// What happened to the plays given to ``Session/report(_:appName:appVersion:)``
-public struct PlayReport {
+nonisolated public struct PlayReport: Sendable {
 	/// Tidal has them, so they mustn't be reported again
 	public internal(set) var accepted: [Play] = []
 	/// Tidal couldn't read them and wouldn't the next time either
