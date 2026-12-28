@@ -7,7 +7,7 @@ import Foundation
 import Testing
 @testable import TidalSwiftLib
 
-/// The lists of an artist's page against a fake Tidal
+/// The lists of an artist's and an album's page against a fake Tidal
 @MainActor
 struct ArtistPageTests {
 	let fake = FakeTransport()
@@ -161,6 +161,24 @@ struct ArtistPageTests {
 		#expect(fake.requests.count == count / 50 + 1)
 		// Tidal rejects more
 		#expect(fake.requests.allSatisfy { Self.query(of: $0)["limit"] == "50" })
+	}
+	
+	@Test func listsOtherVersionsOfAlbum() async throws {
+		answer([Self.album(1), Self.album(2)])
+		let albums = try #require(await session.albumOtherVersions(albumId: 5))
+		
+		#expect(albums.map(\.id) == [1, 2])
+		let request = try #require(fake.requests.first)
+		#expect(fake.requests.count == 1)
+		#expect(request.url?.path() == "/v2/album/ALBUM_OTHER_VERSIONS/view-all")
+		#expect(Self.query(of: request)["albumId"] == "5")
+		#expect(Self.query(of: request)["artistId"] == nil)
+		#expect(request.value(forHTTPHeaderField: "x-tidal-client-version") != nil)
+	}
+	
+	@Test func failsIfOtherVersionsAreRejected() async {
+		fake.answer("GET", 400)
+		#expect(await session.albumOtherVersions(albumId: 5) == nil)
 	}
 	
 	@Test func skipsItemsOfOtherTypes() async throws {

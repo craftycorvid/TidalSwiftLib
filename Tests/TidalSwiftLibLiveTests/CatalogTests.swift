@@ -65,6 +65,14 @@ extension LiveTests {
 			#expect(tracks.contains { $0.id == TestItems.trackId })
 		}
 		
+		@Test func otherVersions() async throws {
+			let session = try await LiveSession.session()
+			let versions = try #require(await session.albumOtherVersions(albumId: TestItems.versionsAlbumId))
+			
+			#expect(versions.contains { $0.id == TestItems.dolbyAtmosVersionId })
+			#expect(!versions.contains { $0.id == TestItems.versionsAlbumId })
+		}
+		
 		@Test func credits() async throws {
 			let session = try await LiveSession.session()
 			let credits = try #require(await session.albumCredits(albumId: TestItems.albumId))

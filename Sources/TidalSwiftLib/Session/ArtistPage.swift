@@ -16,10 +16,10 @@ enum ArtistPageList: String {
 	case fansAlsoLike = "ARTIST_SIMILAR_ARTISTS"
 	case liveAlbums = "ARTIST_LIVE_ALBUMS"
 	case playlists = "ARTIST_PLAYLIST"
-	
-	/// Tidal answers `400` for more
-	static let maximumPageSize = 50
 }
+
+/// Tidal answers `400` for more items of a page's list at once
+private let maximumPageSize = 50
 
 extension Session {
 	/// The albums of the artist's page, without the live albums and compilations, newest first. It has one version of each release, usually the explicit one in the best stereo quality, while ``artistAlbums(artistId:filter:order:orderDirection:limit:offset:)`` has all of them.
@@ -64,21 +64,30 @@ extension Session {
 	/// - Note: Tidal leaves out their popularity here, so it's 0
 	public func artistPlaylists(artistId: Int) async -> [Playlist]? {
 		// Tidal ignores the offset for this list, so a second page would be the first one again
-		try? await artistPageItems(.playlists, artistId: artistId, limit: ArtistPageList.maximumPageSize).compactMap(\.playlist)
+		try? await artistPageItems(.playlists, artistId: artistId, limit: maximumPageSize).compactMap(\.playlist)
+	}
+	
+	/// The other versions of the album on its page, like the clean one, the one in Dolby Atmos or a deluxe edition. Lossless versions of an album in Hi-Res are left out.
+	/// - Note: Tidal leaves out the albums' `url` here
+	public func albumOtherVersions(albumId: Int) async -> [Album]? {
+		try? await pageItems("album/ALBUM_OTHER_VERSIONS", parameters: ["albumId": "\(albumId)"]).compactMap(\.album)
+	}
+	
+	private func artistPageItems(_ list: ArtistPageList, artistId: Int, limit: Int = 999) async throws -> [ArtistPageItem] {
+		try await pageItems("artist/\(list.rawValue)", parameters: ["artistId": "\(artistId)"], limit: limit)
 	}
 	
 	/// Reads a list page by page. Tidal gives no total, so a page that isn't full is the last one.
-	private func artistPageItems(_ list: ArtistPageList, artistId: Int, limit: Int = 999) async throws -> [ArtistPageItem] {
-		let url = URL(string: "\(AuthInformation.APIv2Location)/artist/\(list.rawValue)/view-all")!
-		var parameters = sessionParameters
-		parameters["artistId"] = "\(artistId)"
+	private func pageItems(_ list: String, parameters listParameters: [String: String], limit: Int = 999) async throws -> [ArtistPageItem] {
+		let url = URL(string: "\(AuthInformation.APIv2Location)/\(list)/view-all")!
+		var parameters = sessionParameters.merging(listParameters) { $1 }
 		parameters["locale"] = "en_US"
 		parameters["deviceType"] = "BROWSER"
 		parameters["platform"] = "WEB"
 		
 		var items: [ArtistPageItem] = []
 		while items.count < limit {
-			let pageSize = min(limit - items.count, ArtistPageList.maximumPageSize)
+			let pageSize = min(limit - items.count, maximumPageSize)
 			parameters["limit"] = "\(pageSize)"
 			parameters["offset"] = "\(items.count)"
 			let page: ArtistPageItems = try await get(url: url, parameters: parameters, headers: Network.clientVersionHeader, decoder: .v2)

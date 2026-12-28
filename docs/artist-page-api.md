@@ -1,4 +1,4 @@
-# Tidal's Artist Page: Albums, Playlists and Fans Also Like
+# Tidal's Artist and Album Pages: Albums, Other Versions, Playlists and Fans Also Like
 
 Findings from probing the artist page of Tidal's own apps (December 2026) with the library's login, read-only. It has lists that v1 lacks or mixes up:
 
@@ -56,6 +56,24 @@ Compared for seven artists with many versions (The Weeknd, Taylor Swift, Pink Fl
 - v1 answers with up to 999 albums at once, the page needs a request for each 50. The 1000 appearances of David Guetta took 2.7 seconds instead of 0.8.
 - v1's search has one version of each release already.
 
+## Other versions of an album
+
+An album's page (`GET https://api.tidal.com/v2/album/{id}`) works like the artist's. Its modules are `ALBUM_ITEMS`, `ALBUM_MORE_BY_ARTIST`, `ALBUM_OTHER_VERSIONS`, `ALBUM_RELATED_ALBUMS` and `ALBUM_RELATED_ARTISTS`.
+
+`GET https://api.tidal.com/v2/album/ALBUM_OTHER_VERSIONS/view-all?albumId=134858516&limit=50&offset=0…` has the clean versions, the ones in Dolby Atmos and other editions, without the album itself. For "After Hours":
+
+| Title | Quality | Explicit | Tracks |
+|---|---|---|---|
+| After Hours (Deluxe) | Hi-Res | Yes | 17 |
+| After Hours | Dolby Atmos | Yes | 14 |
+| After Hours (Deluxe Video Album) | Lossless | Yes | 14 |
+| After Hours | Hi-Res | No | 14 |
+| After Hours (Deluxe) | Hi-Res | No | 17 |
+
+- The lossless versions of the ones in Hi-Res are left out.
+- It respects `offset`, and an album without other versions gets an empty list.
+- All 15 albums tried that are in v1's lists, but whose title isn't on the artist's page, have an album of the page among their other versions. So the page and this list together lead to every release.
+
 ## In the library
 
 `Session` wraps these lists:
@@ -67,3 +85,4 @@ Compared for seven artists with many versions (The Weeknd, Taylor Swift, Pink Fl
 - `artistCompilations(artistId:)`
 - `artistFansAlsoLike(artistId:limit:)`
 - `artistPlaylists(artistId:)`
+- `albumOtherVersions(albumId:)`
