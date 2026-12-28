@@ -66,6 +66,30 @@ struct ArtistPageTests {
 		return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
 	}
 	
+	@Test func listsAlbums() async throws {
+		answer([Self.album(1), Self.album(2)])
+		let albums = try #require(await session.artistPageAlbums(artistId: 7))
+		
+		#expect(albums.map(\.id) == [1, 2])
+		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_ALBUMS/view-all")
+	}
+	
+	@Test func listsEpsAndSingles() async throws {
+		answer([Self.album(1)])
+		let albums = try #require(await session.artistPageEpsAndSingles(artistId: 7))
+		
+		#expect(albums.map(\.id) == [1])
+		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_TOP_SINGLES/view-all")
+	}
+	
+	@Test func listsAppearances() async throws {
+		answer((0..<120).map(Self.album))
+		let albums = try #require(await session.artistPageAppearances(artistId: 7, limit: 60))
+		
+		#expect(albums.map(\.id) == Array(0..<60))
+		#expect(fake.requests.first?.url?.path() == "/v2/artist/ARTIST_APPEARS_ON/view-all")
+	}
+	
 	@Test func listsLiveAlbums() async throws {
 		answer([Self.album(1), Self.album(2)])
 		let albums = try #require(await session.artistLiveAlbums(artistId: 7))

@@ -99,6 +99,31 @@ extension LiveTests {
 			#expect(!appearances.contains { $0.id == TestItems.albumId })
 		}
 		
+		/// The page has one version of each release, the other lists have them all
+		@Test func pageAlbums() async throws {
+			let session = try await LiveSession.session()
+			let albums = try #require(await session.artistAlbums(artistId: TestItems.versionsArtistId))
+			let pageAlbums = try #require(await session.artistPageAlbums(artistId: TestItems.versionsArtistId))
+			let singles = try #require(await session.artistAlbums(artistId: TestItems.versionsArtistId, filter: .epsAndSingles))
+			let pageSingles = try #require(await session.artistPageEpsAndSingles(artistId: TestItems.versionsArtistId))
+			
+			#expect(pageAlbums.contains { $0.id == TestItems.versionsAlbumId })
+			#expect(!pageAlbums.contains { $0.id == TestItems.dolbyAtmosVersionId })
+			#expect(albums.contains { $0.id == TestItems.dolbyAtmosVersionId })
+			#expect(pageAlbums.count < albums.count)
+			#expect(!pageSingles.isEmpty)
+			#expect(pageSingles.count < singles.count)
+		}
+		
+		/// More than a page of them
+		@Test func pageAppearances() async throws {
+			let session = try await LiveSession.session()
+			let appearances = try #require(await session.artistPageAppearances(artistId: TestItems.versionsArtistId, limit: 120))
+			
+			#expect(appearances.count == 120)
+			#expect(Set(appearances.map(\.id)).count == 120)
+		}
+		
 		@Test func liveAlbums() async throws {
 			let session = try await LiveSession.session()
 			let live = try #require(await session.artistLiveAlbums(artistId: TestItems.artistId))
