@@ -74,6 +74,10 @@ enum TestItems {
 	static let lyricsTrackId = 20115557			// Give Life Back to Music
 	/// Tidal has no similar artists for Daft Punk
 	static let similarArtistId = 27343			// David Guetta
+	/// An artist whose albums have many versions, like the clean and the explicit one
+	static let versionsArtistId = 4761957		// The Weeknd
+	static let versionsAlbumId = 134858516		// After Hours
+	static let dolbyAtmosVersionId = 134788273	// After Hours in Dolby Atmos
 	static let videoId = 24114562				// Lose Yourself to Dance
 	static let playlistId = "abd35446-6a67-4f2b-9f92-0636742c63cb"	// Daft Punk Essentials
 	/// More than one page of playlist items

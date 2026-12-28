@@ -1,8 +1,9 @@
-# Tidal's Artist Page: Live Albums, Compilations, Playlists and Fans Also Like
+# Tidal's Artist and Album Pages: Albums, Other Versions, Playlists and Fans Also Like
 
 Findings from probing the artist page of Tidal's own apps (December 2026) with the library's login, read-only. It has lists that v1 lacks or mixes up:
 
 - `GET v1/artists/{id}/albums` has live albums and compilations among the other albums, all with the `type` `ALBUM`. Its filter `COMPILATIONS` are the appearances on other artists' albums.
+- `GET v1/artists/{id}/albums` has all versions of a release, like the clean and the explicit one, each in lossless, Hi-Res and Dolby Atmos. The page has only one of them.
 - `GET v1/artists/{id}/similar` has other artists than "Fans Also Like" in Tidal's apps.
 
 ## The page (`api.tidal.com/v2/artist/{id}`)
@@ -36,12 +37,52 @@ Findings from probing the artist page of Tidal's own apps (December 2026) with t
 - An artist without such items gets an empty list, an unknown artist or module `400`.
 - Each item is `{type, data, following}`. `data` is the album or artist as in v1, but without `url`. A playlist's `data` is as in the [playlist folders](v2-api.md#playlist-folders-apitidalcomv2my-collectionplaylists), with `popularity` `null`.
 - `releaseDate` has only the day (`2006-02-14`) and `streamStartDate` the day and hour (`2021-04-09T00`).
-- Every live album and compilation tried is in v1's albums too. The page has one version of each release, while v1 has them all, like the clean and the explicit one.
+- Every album tried is in v1's lists too, see [below](#one-version-of-each-release).
 - Tidal's sorting isn't always right: some live albums are in Albums, and an album with a deluxe edition was in Compilations.
+
+## One version of each release
+
+Compared for seven artists with many versions (The Weeknd, Taylor Swift, Pink Floyd, The Beatles, Opeth, Billie Eilish, Metallica):
+
+| | v1 | Page |
+|---|---|---|
+| Albums, live albums and compilations | 493 | 247 |
+| EPs and singles | 629 | 311 |
+
+- It's mostly the explicit version in the best stereo quality. For "After Hours", v1 has five: explicit and clean in Hi-Res, both in lossless, and explicit in Dolby Atmos. The page has the explicit one in Hi-Res.
+- A version in Dolby Atmos is only there if no stereo version matches it, for example because the number of tracks differs.
+- Editions with other tracks stay separate, like a deluxe edition. Remasters can replace each other: "Abbey Road" is there as the 2019 Mix in Hi-Res, not as the more popular remaster of 2009 in lossless.
+- `deviceType` and `platform` don't change the versions.
+- v1 answers with up to 999 albums at once, the page needs a request for each 50. The 1000 appearances of David Guetta took 2.7 seconds instead of 0.8.
+- v1's search has one version of each release already.
+
+## Other versions of an album
+
+An album's page (`GET https://api.tidal.com/v2/album/{id}`) works like the artist's. Its modules are `ALBUM_ITEMS`, `ALBUM_MORE_BY_ARTIST`, `ALBUM_OTHER_VERSIONS`, `ALBUM_RELATED_ALBUMS` and `ALBUM_RELATED_ARTISTS`.
+
+`GET https://api.tidal.com/v2/album/ALBUM_OTHER_VERSIONS/view-all?albumId=134858516&limit=50&offset=0…` has the clean versions, the ones in Dolby Atmos and other editions, without the album itself. For "After Hours":
+
+| Title | Quality | Explicit | Tracks |
+|---|---|---|---|
+| After Hours (Deluxe) | Hi-Res | Yes | 17 |
+| After Hours | Dolby Atmos | Yes | 14 |
+| After Hours (Deluxe Video Album) | Lossless | Yes | 14 |
+| After Hours | Hi-Res | No | 14 |
+| After Hours (Deluxe) | Hi-Res | No | 17 |
+
+- The lossless versions of the ones in Hi-Res are left out.
+- It respects `offset`, and an album without other versions gets an empty list.
+- All 15 albums tried that are in v1's lists, but whose title isn't on the artist's page, have an album of the page among their other versions. So the page and this list together lead to every release.
+
+## In the library
 
 `Session` wraps these lists:
 
+- `artistPageAlbums(artistId:)`
+- `artistPageEpsAndSingles(artistId:)`
+- `artistPageAppearances(artistId:limit:)`
 - `artistLiveAlbums(artistId:)`
 - `artistCompilations(artistId:)`
 - `artistFansAlsoLike(artistId:limit:)`
 - `artistPlaylists(artistId:)`
+- `albumOtherVersions(albumId:)`
