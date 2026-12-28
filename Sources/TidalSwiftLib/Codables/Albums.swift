@@ -8,21 +8,21 @@
 
 import Foundation
 
-struct Albums: Decodable {
+nonisolated struct Albums: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Album]
 }
 
-public enum AudioMode: String, Codable {
+nonisolated public enum AudioMode: String, Codable, Sendable {
 	case stereo = "STEREO"
 	case mono = "MONO"
 	case sony360RealityAudio = "SONY_360RA"
 	case dolbyAtmos = "DOLBY_ATMOS"
 }
 
-public struct Album: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Album: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public let id: Int
 	public let title: String
 	public let duration: Int? // In Seconds
@@ -79,18 +79,18 @@ public struct Album: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
-public struct Credit: Decodable, Identifiable {
+nonisolated public struct Credit: Decodable, Identifiable, Sendable {
 	public var id: String { type }
 	public let type: String
 	public let contributors: [Contributor]
 }
 
-public struct Contributor: Decodable {
+nonisolated public struct Contributor: Decodable, Sendable {
 	public let id: Int?
 	public let name: String
 }
 
-public enum AlbumSorting: Int, Codable {
+nonisolated public enum AlbumSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case title
 	case artists // Optional

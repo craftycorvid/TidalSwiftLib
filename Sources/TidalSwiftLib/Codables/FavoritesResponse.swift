@@ -8,7 +8,7 @@
 
 import Foundation
 
-struct FavoritesResponse: Decodable {
+nonisolated struct FavoritesResponse: Decodable {
 	let updatedFavoriteArtists: Date?
 	let updatedFavoriteTracks: Date?
 	let updatedFavoritePlaylists: Date?
@@ -19,7 +19,7 @@ struct FavoritesResponse: Decodable {
 }
 
 /// One page of a list Tidal returns in pages
-protocol PagedList: Decodable {
+nonisolated protocol PagedList: Decodable, Sendable {
 	associatedtype Item: Decodable
 	/// The page size Tidal used, which may be smaller than the one asked for
 	var limit: Int { get }
@@ -27,14 +27,14 @@ protocol PagedList: Decodable {
 	var items: [Item] { get }
 }
 
-struct FavoriteArtists: @MainActor PagedList {
+nonisolated struct FavoriteArtists: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [FavoriteArtist]
 }
 
-public struct FavoriteArtist: Decodable, Equatable, Identifiable {
+nonisolated public struct FavoriteArtist: Decodable, Equatable, Identifiable, Sendable {
 	public var id: Int { item.id }
 	
 	public let created: Date
@@ -53,14 +53,14 @@ public struct FavoriteArtist: Decodable, Equatable, Identifiable {
 	}
 }
 
-struct FavoriteAlbums: @MainActor PagedList {
+nonisolated struct FavoriteAlbums: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [FavoriteAlbum]
 }
 
-public struct FavoriteAlbum: Decodable, Equatable, Identifiable {
+nonisolated public struct FavoriteAlbum: Decodable, Equatable, Identifiable, Sendable {
 	public var id: Int { item.id }
 	
 	public let created: Date
@@ -79,14 +79,14 @@ public struct FavoriteAlbum: Decodable, Equatable, Identifiable {
 	}
 }
 
-struct FavoriteTracks: @MainActor PagedList {
+nonisolated struct FavoriteTracks: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [FavoriteTrack]
 }
 
-public struct FavoriteTrack: Decodable, Equatable, Identifiable {
+nonisolated public struct FavoriteTrack: Decodable, Equatable, Identifiable, Sendable {
 	public var id: Int { item.id }
 	
 	public let created: Date
@@ -105,14 +105,14 @@ public struct FavoriteTrack: Decodable, Equatable, Identifiable {
 	}
 }
 
-struct FavoriteVideos: @MainActor PagedList {
+nonisolated struct FavoriteVideos: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [FavoriteVideo]
 }
 
-public struct FavoriteVideo: Decodable, Equatable, Identifiable {
+nonisolated public struct FavoriteVideo: Decodable, Equatable, Identifiable, Sendable {
 	public var id: Int { item.id }
 	
 	public let created: Date
@@ -131,19 +131,19 @@ public struct FavoriteVideo: Decodable, Equatable, Identifiable {
 	}
 }
 
-struct FavoritePlaylists: @MainActor PagedList {
+nonisolated struct FavoritePlaylists: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [FavoritePlaylist]
 }
 
-public enum FavoritePlaylistType: String, Decodable {
+nonisolated public enum FavoritePlaylistType: String, Decodable, Sendable {
 	case userCreated = "USER_CREATED"
 	case userFavorited = "USER_FAVORITE"
 }
 
-public struct FavoritePlaylist: Decodable, Equatable {
+nonisolated public struct FavoritePlaylist: Decodable, Equatable, Sendable {
 	public var id: String { playlist.id }
 	
 	public let type: FavoritePlaylistType

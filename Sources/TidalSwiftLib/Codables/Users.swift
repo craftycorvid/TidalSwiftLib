@@ -8,7 +8,7 @@
 
 import Foundation
 
-public struct User: Decodable, Identifiable {
+nonisolated public struct User: Decodable, Identifiable, Sendable {
 	public let id: Int
 	public let username: String
 	public let firstName: String?
@@ -31,7 +31,7 @@ public struct User: Decodable, Identifiable {
 	}
 }
 
-struct LoginUser: Decodable {
+nonisolated struct LoginUser: Decodable {
 	let userId: Int
 	let email: String?
 	let countryCode: String
@@ -59,14 +59,14 @@ struct LoginUser: Decodable {
 }
 
 
-struct Client: Decodable {
+nonisolated struct Client: Decodable {
 	let id: Int
 	let name: String
 	let authorizedForOffline: Bool
 	let authorizedForOfflineDate: Date?
 }
 
-struct Sessions: Decodable {
+nonisolated struct Sessions: Decodable {
 	let sessionId: UUID
 	let userId: Int
 	let countryCode: String
@@ -75,12 +75,12 @@ struct Sessions: Decodable {
 	let client: Client
 }
 
-public struct SubscriptionType: Decodable {
+nonisolated public struct SubscriptionType: Decodable, Sendable {
 	public let type: String
 	public let offlineGracePeriod: Int
 }
 
-public struct Subscription: Decodable {
+nonisolated public struct Subscription: Decodable, Sendable {
 	public let validUntil: Date
 	public let status: String
 	public let subscription: SubscriptionType

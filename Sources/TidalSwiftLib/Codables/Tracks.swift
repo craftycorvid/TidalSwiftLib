@@ -11,14 +11,14 @@ import AVFoundation
 #endif
 import Foundation
 
-struct Tracks: @MainActor PagedList {
+nonisolated struct Tracks: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Track]
 }
 
-public struct TrackMixes: Codable {
+nonisolated public struct TrackMixes: Codable, Sendable {
 	public let trackMix: String?
 	
 	enum CodingKeys: String, CodingKey {
@@ -26,7 +26,7 @@ public struct TrackMixes: Codable {
 	}
 }
 
-public struct Track: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Track: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public let id: Int
 	public let title: String
 	public let duration: Int
@@ -95,7 +95,7 @@ public struct Track: Codable, Equatable, Identifiable, Hashable {
 	///
 	/// Dolby Atmos needs the device login, Max, Low 320 and Low 96 the PKCE login. With both, High uses the device login.
 	/// Without the PKCE login, the device login delivers High instead: it only gets the Low qualities encrypted, and Max as High anyway.
-	public func audioStream(session: Session, audioQuality: AudioQuality, preferDolbyAtmos: Bool) async -> AudioStream? {
+	@MainActor public func audioStream(session: Session, audioQuality: AudioQuality, preferDolbyAtmos: Bool) async -> AudioStream? {
 		let logins = session.loginKinds
 		if hasDolbyAtmos && (preferDolbyAtmos || !hasStereo) && logins.contains(.device) {
 			if let url = await session.dolbyAtmosUrl(trackId: id) {
@@ -188,7 +188,7 @@ public struct AudioStream {
 	}
 }
 
-struct TrackPlaybackInfo: Decodable {
+nonisolated struct TrackPlaybackInfo: Decodable {
 	let audioMode: AudioMode
 	let audioQuality: AudioQuality?
 	/// Only for FLAC, like the bit depth
@@ -198,13 +198,13 @@ struct TrackPlaybackInfo: Decodable {
 	let manifest: String
 }
 
-struct TrackManifest: Decodable {
+nonisolated struct TrackManifest: Decodable {
 	let codecs: String
 	let encryptionType: String
 	let urls: [URL]
 }
 
-public enum TrackSorting: Int, Codable {
+nonisolated public enum TrackSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case title
 	case artists

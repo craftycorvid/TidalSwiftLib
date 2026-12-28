@@ -10,7 +10,7 @@ import Foundation
 
 public typealias Mood = Genre
 
-public struct Genre: Decodable, Identifiable { // Also Mood
+nonisolated public struct Genre: Decodable, Identifiable, Sendable { // Also Mood
 	public var id: String { name }
 	
 	let name: String
@@ -27,7 +27,7 @@ public struct Genre: Decodable, Identifiable { // Also Mood
 	}
 }
 
-struct FeaturedItems: Decodable {
+nonisolated struct FeaturedItems: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
@@ -60,7 +60,7 @@ struct FeaturedItems: Decodable {
 	}
 }
 
-public enum FeaturedType: String, Decodable {
+nonisolated public enum FeaturedType: String, Decodable, Sendable {
 	case categoryPages = "CATEGORY_PAGES"
 	case externalUrl = "EXTURL"
 	case video = "VIDEO"
@@ -69,7 +69,7 @@ public enum FeaturedType: String, Decodable {
 	case artist = "ARTIST"
 }
 
-public struct FeaturedItem: Decodable {
+nonisolated public struct FeaturedItem: Decodable, Sendable {
 	let imageURL: URL
 	let artifactId: String
 	let type: FeaturedType

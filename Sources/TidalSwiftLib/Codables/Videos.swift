@@ -8,14 +8,14 @@
 
 import Foundation
 
-struct Videos: Decodable {
+nonisolated struct Videos: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Video]
 }
 
-public struct Video: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Video: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public let id: Int
 	public let title: String
 	public let volumeNumber: Int
@@ -64,16 +64,16 @@ public struct Video: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
-struct VideoPlaybackInfo: Decodable {
+nonisolated struct VideoPlaybackInfo: Decodable {
 	let manifest: String
 }
 
-struct VideoManifest: Decodable {
+nonisolated struct VideoManifest: Decodable {
 	let mimeType: String
 	let urls: [String]
 }
 
-public enum VideoSorting: Int, Codable {
+nonisolated public enum VideoSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case title
 	case artists

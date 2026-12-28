@@ -8,14 +8,14 @@
 
 import Foundation
 
-struct Playlists: Decodable {
+nonisolated struct Playlists: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Playlist]
 }
 
-struct PlaylistItems: @MainActor PagedList {
+nonisolated struct PlaylistItems: PagedList {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
@@ -23,7 +23,7 @@ struct PlaylistItems: @MainActor PagedList {
 }
 
 /// A track or video in a playlist
-public enum PlaylistItem: Codable, Equatable, Hashable, Identifiable {
+nonisolated public enum PlaylistItem: Codable, Equatable, Hashable, Identifiable, Sendable {
 	case track(Track)
 	case video(Video)
 	
@@ -120,7 +120,7 @@ public enum PlaylistItem: Codable, Equatable, Hashable, Identifiable {
 	}
 }
 
-public enum PlaylistType: String, Codable {
+nonisolated public enum PlaylistType: String, Codable, Sendable {
 	case user = "USER"
 	case editorial = "EDITORIAL"
 	case artist = "ARTIST"
@@ -128,7 +128,7 @@ public enum PlaylistType: String, Codable {
 	// Haven't seen others yet
 }
 
-public struct Playlist: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Playlist: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public var id: String { uuid }
 	
 	public let uuid: String
@@ -212,7 +212,7 @@ public struct Playlist: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
-public struct PlaylistCreator: Codable {
+nonisolated public struct PlaylistCreator: Codable, Sendable {
 	public let id: Int?
 	public let name: String?
 	public let url: URL?
@@ -227,7 +227,7 @@ public struct PlaylistCreator: Codable {
 	}
 }
 
-public enum PlaylistSorting: Int, Codable {
+nonisolated public enum PlaylistSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case title
 	case lastUpdated

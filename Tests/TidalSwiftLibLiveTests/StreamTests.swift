@@ -32,7 +32,7 @@ extension LiveTests {
 		/// If this fails, Tidal changed what it refuses, and `audioUrl` might go back to it.
 		@Test(arguments: TrackAudioModes.allCases)
 		func streamUrlRefusesDolbyAtmos(_ modes: TrackAudioModes) async throws {
-			struct StreamUrl: Decodable {
+			nonisolated struct StreamUrl: Decodable {
 				let url: URL
 			}
 			let session = try await LiveSession.session()

@@ -239,8 +239,7 @@ public class Favorites {
 				parameters["order"] = "DATE"
 				parameters["orderDirection"] = "DESC"
 				parameters["cursor"] = cursor
-				let response = try await session.get(url: URL(string: "\(AuthInformation.APIv2Location)/favorites/mixes")!, parameters: parameters)
-				let page = try JSONDecoder.v2.decode(FavoriteMixesPage.self, from: response.data)
+				let page: FavoriteMixesPage = try await session.get(url: URL(string: "\(AuthInformation.APIv2Location)/favorites/mixes")!, parameters: parameters, decoder: .v2)
 				mixes += page.items
 				cursor = page.cursor
 			} while cursor != nil

@@ -67,7 +67,7 @@ nonisolated extension Date {
 }
 
 extension DateFormatter {
-	public static let dateOnly: DateFormatter = {
+	nonisolated public static let dateOnly: DateFormatter = {
 		let formatter = DateFormatter()
 		formatter.dateStyle = DateFormatter.Style.long
 		formatter.timeStyle = DateFormatter.Style.none

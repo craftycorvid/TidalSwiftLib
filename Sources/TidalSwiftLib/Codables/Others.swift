@@ -8,7 +8,7 @@
 
 import Foundation
 
-public enum AudioQuality: String, Codable {
+nonisolated public enum AudioQuality: String, Codable, Sendable {
 	// Only the PKCE login gets Hi-Res. Tidal answers the device login's requests with 16 Bit / 44,1 kHz FLAC.
 	// Tracks show Hi-Res via MediaMetadata instead.
 	case max = "HI_RES_LOSSLESS"	// Max: Lossless, up to 24 Bit / 192 kHz
@@ -27,7 +27,7 @@ public enum AudioQuality: String, Codable {
 	}
 }
 
-public struct MediaMetadata: Codable {
+nonisolated public struct MediaMetadata: Codable, Sendable {
 	public let tags: [String]
 }
 
@@ -36,7 +36,7 @@ extension AudioQuality: Identifiable {
 	public var id: Self { self }
 }
 
-struct LoginResponse: Decodable {
+nonisolated struct LoginResponse: Decodable {
 	let userId: Int
 	let sessionId: String
 	let countryCode: String

@@ -8,18 +8,18 @@
 
 import Foundation
 
-public struct TopHit: Codable, Equatable {
+nonisolated public struct TopHit: Codable, Equatable, Sendable {
 	public let value: TopHitValue
 	public let type: String
 }
 
-public struct TopHitValue: Codable, Equatable {
+nonisolated public struct TopHitValue: Codable, Equatable, Sendable {
 	public let id: Int?
 	public let uuid: String?
 	public let popularity: Int
 }
 
-struct SearchResult: Decodable {
+nonisolated struct SearchResult: Decodable {
 	let artists: Artists
 	let albums: Albums
 	let playlists: Playlists
@@ -28,7 +28,7 @@ struct SearchResult: Decodable {
 	let topHit: TopHit?
 }
 
-public struct SearchResponse: Codable, Equatable {
+nonisolated public struct SearchResponse: Codable, Equatable, Sendable {
 	public let artists: [Artist]
 	public let albums: [Album]
 	public let playlists: [Playlist]

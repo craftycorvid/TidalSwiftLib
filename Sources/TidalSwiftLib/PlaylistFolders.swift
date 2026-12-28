@@ -9,7 +9,7 @@
 import Foundation
 
 /// A folder of the account's playlists
-public struct PlaylistFolder: Codable, Equatable, Hashable, Identifiable, Sendable {
+nonisolated public struct PlaylistFolder: Codable, Equatable, Hashable, Identifiable, Sendable {
 	public let id: String
 	public let name: String
 	/// The ID of the folder it is in, nil at the root
@@ -22,7 +22,7 @@ public struct PlaylistFolder: Codable, Equatable, Hashable, Identifiable, Sendab
 }
 
 /// A folder or a playlist in the account's collection of playlists
-public enum PlaylistFolderItem: Codable, Equatable {
+nonisolated public enum PlaylistFolderItem: Codable, Equatable, Sendable {
 	case folder(PlaylistFolder)
 	/// An own playlist or a favorite playlist of others
 	/// - Parameters:
@@ -184,8 +184,7 @@ public struct PlaylistFolders {
 			parameters["order"] = "DATE"
 			parameters["orderDirection"] = "ASC"
 			parameters["cursor"] = cursor
-			let response = try await session.get(url: url, parameters: parameters)
-			let page = try JSONDecoder.v2.decode(CollectionPage.self, from: response.data)
+			let page: CollectionPage = try await session.get(url: url, parameters: parameters, decoder: .v2)
 			items += page.items
 			cursor = page.cursor
 		} while cursor != nil

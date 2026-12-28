@@ -17,7 +17,7 @@ import RegexBuilder
 
 private let logger = Logger(category: "Network")
 
-struct Response {
+nonisolated struct Response: Sendable {
 	let data: Data
 	let statusCode: Int?
 	let etag: Int?
@@ -25,6 +25,11 @@ struct Response {
 	/// Requests that Tidal rejects still return a response, e.g. 404 for an unknown track
 	var isSuccess: Bool {
 		statusCode.map { (200..<300).contains($0) } ?? false
+	}
+	
+	/// Leaves the caller's actor, as decoding a large list would block the main actor for a while
+	@concurrent func decoded<Result: Decodable & Sendable>(with decoder: JSONDecoder) async throws -> Result {
+		try decoder.decode(Result.self, from: data)
 	}
 }
 
@@ -170,18 +175,18 @@ extension Network {
 		try await request(method: .get, url: url, parameters: parameters, accessToken: accessToken, xTidalToken: xTidalToken)
 	}
 	
-	static func get<Result: Decodable>(url: URL, parameters: [String: String], accessToken: String?, xTidalToken: String?, decoder: JSONDecoder = .custom) async throws -> Result {
+	static func get<Result: Decodable & Sendable>(url: URL, parameters: [String: String], accessToken: String?, xTidalToken: String?, decoder: JSONDecoder = .custom) async throws -> Result {
 		let response = try await request(method: .get, url: url, parameters: parameters, accessToken: accessToken, xTidalToken: xTidalToken)
-		return try decoder.decode(Result.self, from: response.data)
+		return try await response.decoded(with: decoder)
 	}
 	
 	static func post(url: URL, parameters: [String: String], etag: Int? = nil, accessToken: String?, xTidalToken: String?) async throws -> Response {
 		try await request(method: .post, url: url, parameters: parameters, etag: etag, accessToken: accessToken, xTidalToken: xTidalToken)
 	}
 	
-	static func post<Result: Decodable>(url: URL, parameters: [String: String], etag: Int? = nil, accessToken: String?, xTidalToken: String?, decoder: JSONDecoder = .custom) async throws -> Result {
+	static func post<Result: Decodable & Sendable>(url: URL, parameters: [String: String], etag: Int? = nil, accessToken: String?, xTidalToken: String?, decoder: JSONDecoder = .custom) async throws -> Result {
 		let response = try await request(method: .post, url: url, parameters: parameters, etag: etag, accessToken: accessToken, xTidalToken: xTidalToken)
-		return try decoder.decode(Result.self, from: response.data)
+		return try await response.decoded(with: decoder)
 	}
 	
 	static func delete(url: URL, parameters: [String: String], etag: Int? = nil, accessToken: String?, xTidalToken: String?) async throws -> Response {

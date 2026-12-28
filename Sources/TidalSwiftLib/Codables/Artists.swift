@@ -8,19 +8,19 @@
 
 import Foundation
 
-struct Artists: Decodable {
+nonisolated struct Artists: Decodable {
 	let limit: Int
 	let offset: Int
 	let totalNumberOfItems: Int
 	let items: [Artist]
 }
 
-public enum ArtistType: String, Codable {
+nonisolated public enum ArtistType: String, Codable, Sendable {
 	case artist = "ARTIST"
 	case contributor = "CONTRIBUTOR"
 }
 
-public struct Artist: Codable, Equatable, Identifiable, Hashable {
+nonisolated public struct Artist: Codable, Equatable, Identifiable, Hashable, Sendable {
 	public let id: Int
 	public let name: String
 	public let artistTypes: Set<ArtistType>?
@@ -61,7 +61,7 @@ public struct Artist: Codable, Equatable, Identifiable, Hashable {
 	}
 }
 
-public struct ArtistBio: Decodable {
+nonisolated public struct ArtistBio: Decodable, Sendable {
 	public let source: String
 	public let lastUpdated: Date
 	public let text: String
@@ -111,7 +111,7 @@ extension Array where Element == Contributor {
 	}
 }
 
-public enum ArtistSorting: Int, Codable {
+nonisolated public enum ArtistSorting: Int, Codable, Sendable {
 	case dateAdded // to Favorites
 	case name
 	case popularity
