@@ -1,10 +1,10 @@
-# Tidal's v2 APIs: Playlist Folders, Favorites, Blocks and Playlist Items
+# Tidal's v2 APIs: Playlist Folders, Feed, Favorites, Blocks and Playlist Items
 
 Findings from probing Tidal's two v2 APIs (November 2026) with the library's login, whose token has the scopes `r_usr w_usr` and the access tier `INTERNAL`. Every test created its own folders, playlists and favorites and removed them afterwards.
 
 There are two different v2 APIs:
 
-- **`https://api.tidal.com/v2`**, private like v1, used by Tidal's own apps. Plain JSON, form or query parameters. It has the playlist folders (`my-collection`), and favorite mixes (`favorites/mixes`). Its home feed, with recently played and the personal mixes, is in [home-feed-api.md](home-feed-api.md).
+- **`https://api.tidal.com/v2`**, private like v1, used by Tidal's own apps. Plain JSON, form or query parameters. It has the playlist folders (`my-collection`), favorite mixes (`favorites/mixes`) and the feed (`feed`). Its home feed, with recently played and the personal mixes, is in [home-feed-api.md](home-feed-api.md).
 - **`https://openapi.tidal.com/v2`**, Tidal's official API in the JSON:API format (`application/vnd.api+json`), described in the [OpenAPI spec](https://tidal-music.github.io/tidal-api-reference/tidal-api-oas.json). Most of it accepts the library's token.
 
 ## Playlist folders (`api.tidal.com/v2/my-collection/playlists`)
@@ -32,6 +32,26 @@ All changes are `PUT` with query parameters and answer `200` with the new item o
 - The official API's `userCollectionFolders` didn't accept the folder IDs of `my-collection` (`INVALID_RESOURCE_ID`) nor `root`.
 - A playlist's `data` has `sharingLevel` (`PUBLIC`, `PRIVATE`) instead of v1's `publicPlaylist`, and no `popularity`. `PlaylistFolders` maps it to `Playlist`.
 - `PlaylistFolders` wraps these endpoints. Its public methods check moves against the tree and move a folder's contents to the root before deleting it.
+
+## Feed (`api.tidal.com/v2/feed`)
+
+The Feed page of Tidal's own apps, probed in December 2026.
+
+| Request | Does |
+|---|---|
+| `GET …/activities` | The new releases of the favorite artists, newest first |
+| `GET …/activities/unseen/exists` | `{"hasUnseenActivities": false}` |
+| `PUT …/activities/seen` | Marks them as seen, according to [minim](https://minim.readthedocs.io/en/dev/api-ref/minim.api.tidal.PrivateFeedAPI.html). Not tried. |
+
+- `{"activities": [{"followableActivity": {"activityType", "occurredAt", "album"}, "seen"}], "stats": {"totalNotSeenActivities"}}`. The only `activityType` seen so far is `NEW_ALBUM_RELEASE`.
+- `occurredAt` is the album's `releaseDate`, as a time. The album is as on the v2 pages, without a `url`, and its `type` is `ALBUM`, `EP` or `SINGLE`.
+- It went back about three months, with 56 releases for 151 favorite artists. `limit` cuts the list, sometimes to one less than asked for, but `offset` is ignored, so there's no way to get older ones.
+- Each release is there once, while the artists' v1 lists had 73 albums for 66 releases in the same time.
+- Ten of these releases were missing. Five of them have the favorite artist only as the second or third one, which no release in the feed has. The other five had no visible reason.
+- Albums that aren't out yet are missing, too.
+- It needs neither `x-tidal-client-version` nor `userId`.
+
+`Session.feed()` loads it.
 
 ## Playlist visibility (`api.tidal.com/v2/playlists`)
 

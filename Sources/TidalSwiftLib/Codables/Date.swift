@@ -12,7 +12,7 @@ extension JSONDecoder {
 	/// For the v1 API, whose dates come as `2019-03-12T10:21:33.123+0000` or without a time, `2019-03-12`
 	nonisolated static let custom = decoder { Date(v1String: $0) }
 	
-	/// For the v2 APIs, whose dates come as `2026-02-26T18:28:14.163+0000`, `2026-11-24T20:51:10.937Z` or with microseconds, `2026-11-26T08:47:28.984575Z`
+	/// For the v2 APIs, whose dates come as `2026-02-26T18:28:14.163+0000`, `2026-11-24T20:51:10.937Z` or with microseconds, `2026-11-26T08:47:28.984575Z`. Albums have only the day, `2006-02-14`, or the day and hour, `2021-04-09T00`.
 	nonisolated static let v2 = decoder { Date(v2String: $0) }
 	
 	nonisolated private static func decoder(parsingDates parse: @escaping @Sendable (String) -> Date?) -> JSONDecoder {
@@ -53,8 +53,10 @@ nonisolated extension Date {
 	}
 	
 	init?(v2String string: String) {
-		// The fraction is cut to milliseconds, which is all ISO8601FormatStyle reads
-		let trimmed = string.replacing(/(\.\d{3})\d+/) { $0.1 }
+		// The fraction is cut to milliseconds, which is all ISO8601FormatStyle reads, and a missing time filled up
+		let trimmed = string
+			.replacing(/(\.\d{3})\d+/) { $0.1 }
+			.replacing(/^(\d{4}-\d{2}-\d{2})(T\d{2})?$/) { "\($0.1)\($0.2 ?? "T00"):00:00Z" }
 		let styles: [Date.ISO8601FormatStyle] = [
 			.iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .omitted),
 			.iso8601.year().month().day().time(includingFractionalSeconds: false).timeZone(separator: .omitted),
