@@ -243,7 +243,7 @@ nonisolated struct CollectionItemsAnswer: Decodable, Sendable {
 	}
 }
 
-// MARK: - Pages (api.tidal.com/v2/artist, api.tidal.com/v2/home)
+// MARK: - Pages (api.tidal.com/v2/artist, api.tidal.com/v2/album, api.tidal.com/v2/home)
 
 /// An item in a list on a page of Tidal's own apps. A list can have several kinds of them.
 nonisolated public enum PageItem: Equatable, Identifiable, Sendable {
@@ -321,8 +321,17 @@ nonisolated struct PageEntry: Decodable, Sendable {
 }
 
 /// A list on a page, or a part of it
-nonisolated struct PageList: Decodable, Sendable {
-	let items: [PageEntry]
+nonisolated struct PageList<Item: Decodable & Sendable>: Decodable, Sendable {
+	let items: [Item]
+}
+
+/// An item with nothing but its ID, as an album's page has the related albums
+nonisolated struct PageItemReference: Decodable, Sendable {
+	struct Reference: Decodable, Sendable {
+		let id: Int
+	}
+	
+	let data: Reference
 }
 
 /// A mix as the pages have it

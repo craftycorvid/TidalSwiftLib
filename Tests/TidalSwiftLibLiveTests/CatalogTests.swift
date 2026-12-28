@@ -73,6 +73,22 @@ extension LiveTests {
 			#expect(!versions.contains { $0.id == TestItems.versionsAlbumId })
 		}
 		
+		@Test func relatedLists() async throws {
+			let session = try await LiveSession.session()
+			let more = try #require(await session.albumMoreByArtist(albumId: TestItems.albumId))
+			let albums = try #require(await session.albumRelatedAlbums(albumId: TestItems.albumId, limit: 50))
+			let artists = try #require(await session.albumRelatedArtists(albumId: TestItems.albumId, limit: 50))
+			
+			#expect(!more.isEmpty)
+			#expect(more.allSatisfy { $0.artists?.contains { $0.id == TestItems.artistId } ?? false })
+			#expect(!more.contains { $0.id == TestItems.albumId })
+			#expect(albums.count > 40)
+			#expect(Set(albums.map(\.id)).count == albums.count)
+			#expect(albums.allSatisfy { !$0.title.isEmpty && $0.cover != nil })
+			#expect(artists.count == 50)
+			#expect(!artists.contains { $0.id == TestItems.artistId })
+		}
+		
 		@Test func credits() async throws {
 			let session = try await LiveSession.session()
 			let credits = try #require(await session.albumCredits(albumId: TestItems.albumId))

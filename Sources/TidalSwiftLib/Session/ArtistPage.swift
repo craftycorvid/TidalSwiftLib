@@ -67,12 +67,6 @@ extension Session {
 		try? await artistPageItems(.playlists, artistId: artistId, limit: maximumPageSize).compactMap(\.item?.playlist)
 	}
 	
-	/// The other versions of the album on its page, like the clean one, the one in Dolby Atmos or a deluxe edition. Lossless versions of an album in Hi-Res are left out.
-	/// - Note: Tidal leaves out the albums' `url` here
-	public func albumOtherVersions(albumId: Int) async -> [Album]? {
-		try? await pageItems("album/ALBUM_OTHER_VERSIONS", parameters: ["albumId": "\(albumId)"]).compactMap(\.item?.album)
-	}
-	
 	/// What the pages of Tidal's own apps need besides `Network.clientVersionHeader`
 	var pageParameters: [String: String] {
 		var parameters = ["locale": "en_US", "deviceType": "BROWSER", "platform": "WEB"]
@@ -85,16 +79,16 @@ extension Session {
 	}
 	
 	/// Reads a list page by page. Tidal gives no total, so a page that isn't full is the last one.
-	private func pageItems(_ list: String, parameters listParameters: [String: String], limit: Int = 999) async throws -> [PageEntry] {
+	func pageItems<Item: Decodable & Sendable>(_ list: String, parameters listParameters: [String: String], limit: Int = 999) async throws -> [Item] {
 		let url = URL(string: "\(AuthInformation.APIv2Location)/\(list)/view-all")!
 		var parameters = pageParameters.merging(listParameters) { $1 }
 		
-		var items: [PageEntry] = []
+		var items: [Item] = []
 		while items.count < limit {
 			let pageSize = min(limit - items.count, maximumPageSize)
 			parameters["limit"] = "\(pageSize)"
 			parameters["offset"] = "\(items.count)"
-			let page: PageList = try await get(url: url, parameters: parameters, headers: Network.clientVersionHeader, decoder: .v2)
+			let page: PageList<Item> = try await get(url: url, parameters: parameters, headers: Network.clientVersionHeader, decoder: .v2)
 			items += page.items
 			if page.items.count < pageSize {
 				break

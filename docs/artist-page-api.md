@@ -1,4 +1,4 @@
-# Tidal's Artist and Album Pages: Albums, Other Versions, Playlists and Fans Also Like
+# Tidal's Artist and Album Pages
 
 Findings from probing the artist page of Tidal's own apps (December 2026) with the library's login, read-only. It has lists that v1 lacks or mixes up:
 
@@ -58,7 +58,7 @@ Compared for seven artists with many versions (The Weeknd, Taylor Swift, Pink Fl
 
 ## Other versions of an album
 
-An album's page (`GET https://api.tidal.com/v2/album/{id}`) works like the artist's. Its modules are `ALBUM_ITEMS`, `ALBUM_MORE_BY_ARTIST`, `ALBUM_OTHER_VERSIONS`, `ALBUM_RELATED_ALBUMS` and `ALBUM_RELATED_ARTISTS`.
+An album's page (`GET https://api.tidal.com/v2/album/{id}`) works like the artist's. Its modules are `ALBUM_ITEMS`, `ALBUM_MORE_BY_ARTIST`, `ALBUM_OTHER_VERSIONS`, `ALBUM_RELATED_ALBUMS` and `ALBUM_RELATED_ARTISTS`. All but the first have a `view-all` with the parameter `albumId`.
 
 `GET https://api.tidal.com/v2/album/ALBUM_OTHER_VERSIONS/view-all?albumId=134858516&limit=50&offset=0…` has the clean versions, the ones in Dolby Atmos and other editions, without the album itself. For "After Hours":
 
@@ -74,6 +74,14 @@ An album's page (`GET https://api.tidal.com/v2/album/{id}`) works like the artis
 - It respects `offset`, and an album without other versions gets an empty list.
 - All 15 albums tried that are in v1's lists, but whose title isn't on the artist's page, have an album of the page among their other versions. So the page and this list together lead to every release.
 
+## More albums, related albums and related artists
+
+- `ALBUM_MORE_BY_ARTIST` ("More Albums by Artist") is `ARTIST_ALBUMS` of the first artist without the album itself, so it has no live albums or compilations. For an album of two artists, it has only the albums of the first one. For "Various Artists", it has any compilations of the last weeks.
+- **`ALBUM_RELATED_ALBUMS` has only the IDs**, 100 at most. Everything else is `null`, `0` or `false`, also on the page itself. `GET https://api.tidal.com/v1/albums?ids=1,2,3&countryCode=DE` loads many albums at once, tried with 99. The answer is an array in the order of the IDs, without the ones that don't exist.
+- `ALBUM_RELATED_ARTISTS` had 199 artists for most albums, but none for the ones of "Various Artists".
+- `GET v1/albums/{id}/similar` has only a few other albums, and answers `404` if there are none. The official API's `similarAlbums` are the related albums, but without artists and covers.
+- `GET v1/pages/album?albumId=…` has all four lists too, with 20 complete items each and "More Albums by" for each artist. Its lists can only be told apart by their titles.
+
 ## In the library
 
 `Session` wraps these lists:
@@ -86,3 +94,6 @@ An album's page (`GET https://api.tidal.com/v2/album/{id}`) works like the artis
 - `artistFansAlsoLike(artistId:limit:)`
 - `artistPlaylists(artistId:)`
 - `albumOtherVersions(albumId:)`
+- `albumMoreByArtist(albumId:limit:)`
+- `albumRelatedAlbums(albumId:limit:)`, which loads the albums by their IDs
+- `albumRelatedArtists(albumId:limit:)`
