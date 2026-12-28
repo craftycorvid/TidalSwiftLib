@@ -243,11 +243,20 @@ nonisolated struct CollectionItemsAnswer: Decodable, Sendable {
 	}
 }
 
-// MARK: - Artist page (api.tidal.com/v2/artist)
+// MARK: - Artist and album pages (api.tidal.com/v2/artist, api.tidal.com/v2/album)
 
-/// A page of a list on an artist's page
-struct ArtistPageItems: Decodable {
-	let items: [ArtistPageItem]
+/// A page of a list on an artist's or album's page
+struct PageList<Item: Decodable>: Decodable {
+	let items: [Item]
+}
+
+/// An item with nothing but its ID, as an album's page has the related albums
+struct PageItemReference: Decodable {
+	struct Reference: Decodable {
+		let id: Int
+	}
+	
+	let data: Reference
 }
 
 enum ArtistPageItem: Decodable {

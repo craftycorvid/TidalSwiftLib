@@ -181,6 +181,61 @@ struct ArtistPageTests {
 		#expect(await session.albumOtherVersions(albumId: 5) == nil)
 	}
 	
+	@Test func listsMoreAlbumsByArtist() async throws {
+		answer((0..<120).map(Self.album))
+		let albums = try #require(await session.albumMoreByArtist(albumId: 5, limit: 60))
+		
+		#expect(albums.map(\.id) == Array(0..<60))
+		#expect(fake.requests.first?.url?.path() == "/v2/album/ALBUM_MORE_BY_ARTIST/view-all")
+		#expect(fake.requests.allSatisfy { Self.query(of: $0)["albumId"] == "5" })
+	}
+	
+	@Test func listsRelatedArtists() async throws {
+		answer([Self.artist(1), Self.artist(2)])
+		let artists = try #require(await session.albumRelatedArtists(albumId: 5))
+		
+		#expect(artists.map(\.id) == [1, 2])
+		#expect(fake.requests.first?.url?.path() == "/v2/album/ALBUM_RELATED_ARTISTS/view-all")
+	}
+	
+	/// An album as the related ones are listed
+	nonisolated static func emptyAlbum(_ id: Int) -> String {
+		#"""
+		{"type":"ALBUM","following":false,"latestRelease":false,"data":{"id":\#(id),"title":null,"artists":null,"duration":0,"cover":null,"numberOfTracks":0,"popularity":0,"releaseDate":null,
+		"type":null,"explicit":false,"audioQuality":null,"allowStreaming":false,"streamStartDate":null,"streamReady":false,"audioModes":null,"mediaMetadata":null}}
+		"""#
+	}
+	
+	/// Tidal lists them with nothing but their IDs, so they're loaded in a second request
+	@Test func listsRelatedAlbums() async throws {
+		fake.answer { request in
+			if request.url?.path() == "/v1/albums" {
+				// Without the album that isn't available anymore
+				return .init(statusCode: 200, body: #"[{"id":3,"title":"Three"},{"id":1,"title":"One"}]"#)
+			}
+			return .init(statusCode: 200, body: #"{"items":[\#([3, 2, 1].map(Self.emptyAlbum).joined(separator: ","))]}"#)
+		}
+		let albums = try #require(await session.albumRelatedAlbums(albumId: 5, limit: 50))
+		
+		#expect(albums.map(\.title) == ["Three", "One"])
+		#expect(fake.requests.map { $0.url?.path() } == ["/v2/album/ALBUM_RELATED_ALBUMS/view-all", "/v1/albums"])
+		#expect(fake.requests.last.map(Self.query)?["ids"] == "3,2,1")
+	}
+	
+	@Test func listsNoRelatedAlbums() async throws {
+		answer([])
+		#expect(await session.albumRelatedAlbums(albumId: 5) == [])
+		#expect(fake.requests.count == 1)
+	}
+	
+	/// An empty list would look as if there were no related albums
+	@Test func failsIfRelatedAlbumsCannotBeLoaded() async {
+		fake.answer { request in
+			request.url?.path() == "/v1/albums" ? .init(statusCode: 500, body: "") : .init(statusCode: 200, body: #"{"items":[\#(Self.emptyAlbum(1))]}"#)
+		}
+		#expect(await session.albumRelatedAlbums(albumId: 5) == nil)
+	}
+	
 	@Test func skipsItemsOfOtherTypes() async throws {
 		answer([#"{"type":"SOMETHING_NEW","data":{"id":"x"}}"#, Self.album(1)])
 		let albums = try #require(await session.artistLiveAlbums(artistId: 7))
