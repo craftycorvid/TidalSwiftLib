@@ -105,27 +105,15 @@ extension Array where Element == Album {
 		case .dateAdded:
 			return self
 		case .title:
-			return self.sorted { $0.title.lowercased() < $1.title.lowercased() }
+			return self.sorted(byTitle: \.title)
 		case .artists:
-			return self.sorted {
-				($0.artists?.formArtistString().lowercased() ?? "zzzzzzzzzz", $0.title.lowercased()) <
-					($1.artists?.formArtistString().lowercased() ?? "zzzzzzzzzz", $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.artists?.formArtistString().lowercased() ?? "zzzzzzzzzz" }, thenByTitle: \.title)
 		case .releaseDate:
-			return self.sorted {
-				($0.releaseDate ?? Date.distantPast, $0.title.lowercased()) <
-					($1.releaseDate ?? Date.distantPast, $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.releaseDate ?? Date.distantPast }, thenByTitle: \.title)
 		case .duration:
-			return self.sorted {
-				($0.duration ?? 0, $0.title.lowercased()) <
-					($1.duration ?? 0, $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.duration ?? 0 }, thenByTitle: \.title)
 		case .popularity:
-			return self.sorted {
-				($0.popularity ?? 0, $0.title.lowercased()) <
-					($1.popularity ?? 0, $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.popularity ?? 0 }, thenByTitle: \.title)
 		}
 	}
 }

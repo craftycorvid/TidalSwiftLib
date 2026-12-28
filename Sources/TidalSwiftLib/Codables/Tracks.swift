@@ -220,32 +220,17 @@ extension Array where Element == Track {
 		case .dateAdded:
 			return self
 		case .title:
-			return self.sorted { $0.title.lowercased() < $1.title.lowercased() }
+			return self.sorted(byTitle: \.title)
 		case .artists:
-			return self.sorted {
-				($0.artists.formArtistString().lowercased(), $0.title.lowercased()) <
-					($1.artists.formArtistString().lowercased(), $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.artists.formArtistString().lowercased() }, thenByTitle: \.title)
 		case .album:
-			return self.sorted {
-				($0.album.title.lowercased(), $0.title.lowercased()) <
-					($1.album.title.lowercased(), $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.album.title.lowercased() }, thenByTitle: \.title)
 		case .duration:
-			return self.sorted {
-				($0.duration, $0.title.lowercased()) <
-					($1.duration, $1.title.lowercased())
-			}
+			return self.sorted(by: \.duration, thenByTitle: \.title)
 		case .popularity:
-			return self.sorted {
-				($0.popularity, $0.title.lowercased()) <
-					($1.popularity, $1.title.lowercased())
-			}
+			return self.sorted(by: \.popularity, thenByTitle: \.title)
 		case .albumReleaseDate:
-			return self.sorted {
-				($0.album.releaseDate ?? Date.distantPast, $0.title.lowercased()) <
-					($1.album.releaseDate ?? Date.distantPast, $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.album.releaseDate ?? Date.distantPast }, thenByTitle: \.title)
 		}
 	}
 }

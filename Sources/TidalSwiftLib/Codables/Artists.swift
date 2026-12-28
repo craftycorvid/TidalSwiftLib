@@ -123,12 +123,9 @@ extension Array where Element == Artist {
 		case .dateAdded:
 			return self
 		case .name:
-			return self.sorted { $0.name.lowercased() < $1.name.lowercased() }
+			return self.sorted(byTitle: \.name)
 		case .popularity:
-			return self.sorted {
-				($0.popularity ?? 0, $0.name.lowercased()) <
-					($1.popularity ?? 0, $1.name.lowercased())
-			}
+			return self.sorted(by: { $0.popularity ?? 0 }, thenByTitle: \.name)
 		}
 	}
 }

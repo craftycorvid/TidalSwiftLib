@@ -245,42 +245,21 @@ extension Array where Element == Playlist {
 		case .dateAdded:
 			return self
 		case .title:
-			return self.sorted { $0.title.lowercased() < $1.title.lowercased() }
+			return self.sorted(byTitle: \.title)
 		case .lastUpdated:
-			return self.sorted {
-				($0.lastUpdated, $0.title.lowercased()) <
-					($1.lastUpdated, $1.title.lowercased())
-			}
+			return self.sorted(by: \.lastUpdated, thenByTitle: \.title)
 		case .created:
-			return self.sorted {
-				($0.created, $0.title.lowercased()) <
-					($1.created, $1.title.lowercased())
-			}
+			return self.sorted(by: \.created, thenByTitle: \.title)
 		case .numberOfTracks:
-			return self.sorted {
-				($0.numberOfTracks, $0.title.lowercased()) <
-					($1.numberOfTracks, $1.title.lowercased())
-			}
+			return self.sorted(by: \.numberOfTracks, thenByTitle: \.title)
 		case .duration:
-			return self.sorted {
-				($0.duration, $0.title.lowercased()) <
-					($1.duration, $1.title.lowercased())
-			}
+			return self.sorted(by: \.duration, thenByTitle: \.title)
 		case .type:
-			return self.sorted {
-				($0.type.rawValue, $0.title.lowercased()) <
-					($1.type.rawValue, $1.title.lowercased())
-			}
+			return self.sorted(by: \.type.rawValue, thenByTitle: \.title)
 		case .popularity:
-			return self.sorted {
-				($0.popularity, $0.title.lowercased()) <
-					($1.popularity, $1.title.lowercased())
-			}
+			return self.sorted(by: \.popularity, thenByTitle: \.title)
 		case .creator:
-			return self.sorted {
-				($0.creator.name ?? "zzzzzzzzzz", $0.title.lowercased()) <
-					($1.creator.name ?? "zzzzzzzzzz", $1.title.lowercased())
-			}
+			return self.sorted(by: { $0.creator.name ?? "zzzzzzzzzz" }, thenByTitle: \.title)
 		}
 	}
 }
