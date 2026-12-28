@@ -9,27 +9,24 @@
 import Foundation
 
 extension JSONDecoder {
-	static let custom: JSONDecoder = {
-		let decoder = JSONDecoder()
-		decoder.dateDecodingStrategy = .formatted(DateFormatter.iso8601OptionalTime)
-		return decoder
-	}()
-}
-
-extension JSONDecoder {
+	/// For the v1 API, whose dates come as `2019-03-12T10:21:33.123+0000` or without a time, `2019-03-12`
+	nonisolated static let custom = decoder { Date(v1String: $0) }
+	
 	/// For the v2 APIs, whose dates come as `2026-02-26T18:28:14.163+0000`, `2026-11-24T20:51:10.937Z` or with microseconds, `2026-11-26T08:47:28.984575Z`
-	nonisolated static let v2: JSONDecoder = {
+	nonisolated static let v2 = decoder { Date(v2String: $0) }
+	
+	nonisolated private static func decoder(parsingDates parse: @escaping @Sendable (String) -> Date?) -> JSONDecoder {
 		let decoder = JSONDecoder()
 		decoder.dateDecodingStrategy = .custom { decoder in
 			let container = try decoder.singleValueContainer()
 			let string = try container.decode(String.self)
-			guard let date = Date(v2String: string) else {
+			guard let date = parse(string) else {
 				throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown date format: \(string)")
 			}
 			return date
 		}
 		return decoder
-	}()
+	}
 }
 
 extension JSONEncoder {
@@ -42,6 +39,19 @@ extension JSONEncoder {
 }
 
 nonisolated extension Date {
+	private static let v1Day = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
+	private static let v1Time = v1Day.time(includingFractionalSeconds: true).timeZone(separator: .omitted)
+	
+	/// Large lists have thousands of dates, and a `DateFormatter` takes many times as long for them as all the rest of the decoding
+	init?(v1String string: String) {
+		let style = string.utf8.count == "yyyy-MM-dd".utf8.count ? Self.v1Day : Self.v1Time
+		guard let date = try? style.parse(string) else {
+			return nil
+		}
+		// Parsing the fraction leaves a tiny error, so dates wouldn't equal those from other sources
+		self.init(timeIntervalSince1970: (date.timeIntervalSince1970 * 1000).rounded() / 1000)
+	}
+	
 	init?(v2String string: String) {
 		// The fraction is cut to milliseconds, which is all ISO8601FormatStyle reads
 		let trimmed = string.replacing(/(\.\d{3})\d+/) { $0.1 }
@@ -54,43 +64,6 @@ nonisolated extension Date {
 		}
 		self = date
 	}
-}
-
-nonisolated class OptionalTimeDateFormatter: DateFormatter {
-	static let withoutTime: DateFormatter = {
-		let formatter = DateFormatter()
-		formatter.calendar = Calendar(identifier: .iso8601)
-		formatter.timeZone = TimeZone(identifier: "UTC")
-		formatter.dateFormat = "yyyy-MM-dd"
-		return formatter
-	}()
-	
-	func setup() {
-		self.calendar = Calendar(identifier: .iso8601)
-		self.timeZone = TimeZone(identifier: "UTC")
-		self.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZZZZ"
-	}
-	
-	override init() {
-		super.init()
-		setup()
-	}
-	
-	required init?(coder aDecoder: NSCoder) {
-		super.init(coder: aDecoder)
-		setup()
-	}
-	
-	override func date(from string: String) -> Date? {
-		if let result = super.date(from: string) {
-			return result
-		}
-		return OptionalTimeDateFormatter.withoutTime.date(from: string)
-	}
-}
-
-extension DateFormatter {
-	static let iso8601OptionalTime = OptionalTimeDateFormatter()
 }
 
 extension DateFormatter {
